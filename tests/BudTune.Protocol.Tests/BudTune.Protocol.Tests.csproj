@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\docs\protocol-vectors\*.jsonl" Link="Vectors\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\BudTune.Protocol\BudTune.Protocol.csproj" />
   </ItemGroup>
 
