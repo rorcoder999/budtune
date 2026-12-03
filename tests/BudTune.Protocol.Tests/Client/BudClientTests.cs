@@ -49,7 +49,7 @@ public class BudClientTests
         await using var client = new BudClient(t, TimeSpan.FromSeconds(1));
 
         await Assert.ThrowsAsync<UnsafeCommandException>(
-            () => client.RequestAsync(0x0404, new byte[] { 0x01, 0x01, 0x08 }, CancellationToken.None));
+            () => client.RequestAsync(0x0404, new byte[] { 0x01, 0x01, 0x03 }, CancellationToken.None));
 
         Assert.Empty(t.Writes);
     }

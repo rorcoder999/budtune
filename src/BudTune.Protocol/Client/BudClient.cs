@@ -33,7 +33,7 @@ public sealed class BudClient : IAsyncDisposable
 
     public async Task<OppoFrame> RequestAsync(ushort code, ReadOnlyMemory<byte> payload, CancellationToken ct)
     {
-        SendPolicy.EnsureAllowed(code);
+        SendPolicy.EnsureAllowed(code, payload.Span);
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {

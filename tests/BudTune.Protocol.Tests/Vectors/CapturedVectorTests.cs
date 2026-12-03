@@ -11,15 +11,7 @@ namespace BudTune.Protocol.Tests.Vectors;
 /// </summary>
 public class CapturedVectorTests
 {
-    private static readonly string VectorDir = Path.Combine(AppContext.BaseDirectory, "Vectors");
-
-    public static IReadOnlyList<(string File, FrameLogLine Line)> Vectors()
-    {
-        var files = Directory.Exists(VectorDir) ? Directory.GetFiles(VectorDir, "*.jsonl") : [];
-        return files
-            .SelectMany(f => File.ReadLines(f).Where(l => l.Trim().Length > 0).Select(l => (Path.GetFileName(f), FrameLog.Parse(l))))
-            .ToList();
-    }
+    private static IReadOnlyList<(string File, FrameLogLine Line)> Vectors() => CapturedVectors.All;
 
     [Fact]
     public void VectorFiles_ArePresent_IncludingTheRealmeLinkCapture()
