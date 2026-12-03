@@ -16,6 +16,7 @@ public sealed class TrayController : IDisposable
     private readonly AppServices _services;
     private readonly TaskbarIcon _icon;
     private readonly MenuItem _bypass;
+    private readonly MenuItem _profiles = new() { Header = "Profile" };
     private MainWindow? _window;
 
     public TrayController(AppServices services)
@@ -33,6 +34,7 @@ public sealed class TrayController : IDisposable
         var menu = new ContextMenu();
         menu.Items.Add(open);
         menu.Items.Add(new Separator());
+        menu.Items.Add(_profiles);
         menu.Items.Add(_bypass);
         menu.Items.Add(new Separator());
         menu.Items.Add(quit);
@@ -45,7 +47,22 @@ public sealed class TrayController : IDisposable
             NoLeftClickDelay = true,
         };
         _icon.TrayLeftMouseUp += (_, _) => ToggleWindow();
+        _services.Profiles.Changed += RebuildProfiles;
+        RebuildProfiles();
         _icon.ForceCreate(enablesEfficiencyMode: false);
+    }
+
+    private void RebuildProfiles()
+    {
+        _profiles.Items.Clear();
+        foreach (var p in _services.Profiles.Profiles)
+        {
+            var item = new MenuItem { Header = p.Name, IsCheckable = true, IsChecked = p.Name == _services.Profiles.Active };
+            var name = p.Name;
+            item.Click += (_, _) => _services.Profiles.SwitchTo(name);
+            _profiles.Items.Add(item);
+        }
+        _icon.ToolTipText = $"BudTune · {_services.Profiles.Active}";
     }
 
     public void ShowWindow()

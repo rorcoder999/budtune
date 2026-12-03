@@ -49,4 +49,15 @@ public class ThrottleTests
         Assert.Equal(2, await ok.Task.WaitAsync(TimeSpan.FromSeconds(1)));
         lock (errors) Assert.Single(errors);
     }
+
+    [Fact]
+    public void Dispose_AppliesThePendingValue()
+    {
+        var applied = new List<int>();
+        var t = new Throttle<int>(v => { lock (applied) applied.Add(v); }, TimeSpan.FromSeconds(10));
+        t.Submit(1);
+        t.Submit(2); // still waiting when the throttle is disposed
+        t.Dispose();
+        lock (applied) Assert.Equal(2, Assert.IsType<List<int>>(applied)[^1]);
+    }
 }

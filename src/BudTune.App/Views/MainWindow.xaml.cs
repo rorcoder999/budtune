@@ -19,6 +19,7 @@ public partial class MainWindow : Window
         {
             ["Setup"] = () => new SetupView(_s),
             ["Eq"] = () => new EqView(_s),
+            ["Profiles"] = () => new ProfilesView(_s),
         };
         _s.Engine.ProfileChanged += OnProfile;
         _s.StatusChanged += OnStatus;

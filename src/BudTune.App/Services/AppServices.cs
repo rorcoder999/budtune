@@ -12,6 +12,9 @@ public sealed class AppServices : IDisposable
     public BudsEndpoints Endpoints { get; } = new();
     public EngineService Engine { get; }
 
+    /// <summary>Profiles, per-app switching and hotkeys.</summary>
+    public ProfileService Profiles { get; }
+
     /// <summary>Buds correction (null when the bundled assets could not be read).</summary>
     public CorrectionProvider? Correction { get; }
 
@@ -38,6 +41,7 @@ public sealed class AppServices : IDisposable
         Engine.Written += () => { if (LastWriteError is null) return; LastWriteError = null; StatusChanged?.Invoke(); };
         Endpoints.Changed += RefreshDevices;
         RefreshDevices();
+        Profiles = new ProfileService(Engine);
     }
 
     public (string? StereoId, string? HandsFreeId) Devices { get; private set; }
@@ -62,6 +66,7 @@ public sealed class AppServices : IDisposable
 
     public void Dispose()
     {
+        Profiles.Dispose();
         Engine.Dispose();
         Endpoints.Dispose();
     }

@@ -52,5 +52,10 @@ public sealed class Throttle<T> : IDisposable
         catch (Exception e) { _onError?.Invoke(e); }
     }
 
-    public void Dispose() => _timer.Dispose();
+    /// <summary>Stops the timer and applies any value still waiting, so the last change is never lost.</summary>
+    public void Dispose()
+    {
+        _timer.Dispose();
+        Flush();
+    }
 }
