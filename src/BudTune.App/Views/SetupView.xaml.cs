@@ -20,6 +20,7 @@ public partial class SetupView : UserControl, IDisposable
         _s.Surround.Changed += Refresh;
         _s.HandsFree.ActiveChanged += Refresh;
         SurroundDeviceName.Text = _s.Surround.DeviceName;
+        StartWithWindows.IsChecked = StartupRegistration.IsSet();
         Refresh();
     }
 
@@ -110,6 +111,16 @@ public partial class SetupView : UserControl, IDisposable
         var user = $"{Environment.UserDomainName}\\{Environment.UserName}";
         if (App.RunElevated("--grant-apo-config", dir, user)) _s.Engine.Reapply();
         else MessageBox.Show("Permissions were not changed (the Windows prompt was declined or failed).", "BudTune");
+    }
+
+    private void OnStartWithWindows(object sender, RoutedEventArgs e)
+    {
+        try { StartupRegistration.Set(StartWithWindows.IsChecked == true); }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            MessageBox.Show("Could not change the startup setting: " + ex.Message, "BudTune");
+        }
+        StartWithWindows.IsChecked = StartupRegistration.IsSet();
     }
 
     private void OnRecheck(object sender, RoutedEventArgs e) => _s.RefreshDevices();

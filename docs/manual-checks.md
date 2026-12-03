@@ -86,3 +86,14 @@ Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in it
 | H1 | Toast names the app | Open Windows Voice Recorder and start recording with the buds as microphone | Within ~2 s a tray notification "Music switched to call quality because WindowsSoundRecorder is using the buds' microphone"; clicking it opens Setup, which shows the warning line | pending (no buds microphone endpoint was present on 2026-12-04) |
 | H2 | Music-only on | Tick Music-only mode (accept the Windows prompt if one appears), play music, start Voice Recorder | Music stays stereo; the recorder uses the PC microphone; no toast | pending |
 | H3 | Music-only off | Untick it | Call mode comes back ("call mode available" on the Buds card, the buds' microphone usable) | pending |
+
+## Packaging and footprint
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| P1 | Build | `build.ps1` | dist\BudTune.exe 25.8 MB (cap 30 MB), dist\assets\ present | pass 2026-12-04 |
+| P2 | Starts from dist | Run dist\BudTune.exe | Window opens; closing it leaves the tray icon (process alive); a second launch brings the window back | pass 2026-12-04 |
+| P3 | RAM, window open | Task Manager / Get-Process, Setup page | measured: working set 128 MB, private 85 MB (target ~60–80 MB: over) | measured 2026-12-04 |
+| P4 | RAM, tray only | Close the window, wait 6 s | measured: working set 23 MB (27 MB after 30 s), private 81 MB | measured 2026-12-04 |
+| P5 | Start with Windows | Tick it on Setup, sign out and in | BudTune starts in the tray only; unticking removes HKCU\…\Run\BudTune | pending (not ticked here: it changes the PC's startup) |
+| P6 | Missing runtime | On a PC without the .NET 10 Desktop Runtime, run BudTune.exe | Windows' own dialog names the missing runtime and opens the official download | pending |

@@ -78,7 +78,12 @@ public sealed class TrayController : IDisposable
         if (_window is null)
         {
             _window = new MainWindow(_services);
-            _window.Closed += (_, _) => _window = null;
+            _window.Closed += (_, _) =>
+            {
+                _window = null;
+                // Give the window's memory back once it is gone, so the tray-only footprint stays small.
+                _icon.Dispatcher.BeginInvoke(ReleaseMemory, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            };
             _window.Show();
         }
         if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
@@ -91,6 +96,18 @@ public sealed class TrayController : IDisposable
         if (_window is { IsActive: true }) _window.Close();
         else ShowWindow();
     }
+
+    private static void ReleaseMemory()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        using var self = System.Diagnostics.Process.GetCurrentProcess();
+        SetProcessWorkingSetSize(self.Handle, -1, -1); // trims the working set; pages come back on demand
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool SetProcessWorkingSetSize(IntPtr process, nint min, nint max);
 
     public void SetToolTip(string text) => _icon.ToolTipText = text;
 

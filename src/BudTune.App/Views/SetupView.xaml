@@ -26,6 +26,7 @@
                     <TextBlock x:Name="BudsStatus" />
                     <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0"
                                Text="Effects apply only while the buds are the active output. Other speakers and headphones are never touched." />
+                    <CheckBox x:Name="StartWithWindows" Content="Start BudTune with Windows (in the tray)" Click="OnStartWithWindows" Margin="0,10,0,0" />
                 </StackPanel>
             </Border>
 
