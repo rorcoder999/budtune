@@ -31,6 +31,27 @@
 
             <Border Style="{StaticResource Card}">
                 <StackPanel>
+                    <TextBlock Text="Virtual surround (optional)" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                    <TextBlock x:Name="SurroundDeviceStatus" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBlock Style="{StaticResource Note}" TextWrapping="Wrap">
+                        Virtual 7.1 needs a virtual sound card that apps can play 7.1 into. The free VB-Audio Virtual Cable works:
+                        <LineBreak />1. Download and install it from the VB-Audio website (button below), then restart.
+                        <LineBreak />2. Sound settings → More sound settings → “CABLE Input” → Configure → 7.1 Surround.
+                        <LineBreak />3. In Equalizer APO's Configurator also tick “CABLE Input”, then restart.
+                        <LineBreak />4. Turn on Virtual 7.1 surround on the 3D &amp; Surround page. BudTune makes CABLE Input the default
+                        output while surround is on and plays it on the buds; turning surround off puts your previous output back.
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Open VB-Audio Virtual Cable page" Click="OnVbCable" />
+                        <TextBlock Text="Device name contains" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,8,0" />
+                        <TextBox x:Name="SurroundDeviceName" Width="180" />
+                        <Button Content="Save" Click="OnSaveSurroundDevice" Margin="8,0,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
                     <TextBlock Text="Best quality" Style="{StaticResource H2}" Margin="0,0,0,6" />
                     <TextBlock Style="{StaticResource Note}">
                         The Buds Air 5 support the SBC and AAC Bluetooth codecs; Windows uses AAC, the best they have.

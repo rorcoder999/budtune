@@ -57,3 +57,14 @@ Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in it
 | S3 | Room by ear | Room Medium at 20 %, then Large at 40 % | A little space around the sound; not hissy (the impulses are bright: if they hiss, add treble damping to ImpulseGen) | pending |
 | S4 | Crossfeed by ear | A hard-panned old recording (e.g. early Beatles stereo), crossfeed −6 dB / 700 Hz | Less "in one ear"; overall level unchanged | pending |
 | S5 | Mono collapse | Width 0 % | Plain mono, same level in both ears | pending |
+
+## Virtual 7.1 surround (needs VB-Audio Virtual Cable set to 7.1, APO enabled on it, and an HRIR set chosen by the owner)
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| SU0 | Relay engine | Scripted: relay from the default output to the buds for 3 s | Starts, delay settles at 60 ms, stops cleanly | pass 2026-12-04 (scripted smoke test: 120 → 80 → 60 ms) |
+| SU1 | Speaker placement | Import an HRIR set (e.g. HeSuVi's hrir folder), turn surround on, play a 7.1 channel-test video | Each of the 7 speakers is placed distinctly (front left/right, centre, sides, rear) — this also confirms the 14-channel order | pending |
+| SU2 | Delay shown | While SU1 plays | 3D page shows "relay delay" ≤ 60 ms; no crackles over 10 minutes | pending |
+| SU3 | Off restores | Turn surround off (and separately: quit BudTune while on) | The previous default output comes back; CABLE Input is no longer default | pending |
+| SU4 | Crash recovery | End BudTune in Task Manager while surround is on, start it again with surround off in the profile | Previous default output restored at start | pending |
+| SU5 | Bypass while on | Ctrl+Alt+B during a film with dialogue | Plain stereo fold-down: dialogue (centre) still audible | pending |

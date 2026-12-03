@@ -171,6 +171,9 @@ public sealed class ProfileService : IDisposable
 
     private void Persist() => _save.Submit(_profiles.ToArray());
 
+    /// <summary>Changes and saves settings that have no page of their own here (surround device, restore id).</summary>
+    public void EditSettings(Func<AppSettings, AppSettings> change) => UpdateSettings(change(Settings));
+
     private void UpdateSettings(AppSettings s)
     {
         Settings = s;

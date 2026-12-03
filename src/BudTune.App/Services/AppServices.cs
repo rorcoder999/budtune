@@ -15,6 +15,9 @@ public sealed class AppServices : IDisposable
     /// <summary>Profiles, per-app switching and hotkeys.</summary>
     public ProfileService Profiles { get; }
 
+    /// <summary>Virtual 7.1: relay, default device, virtual device block.</summary>
+    public SurroundController Surround { get; }
+
     /// <summary>Buds correction (null when the bundled assets could not be read).</summary>
     public CorrectionProvider? Correction { get; }
 
@@ -42,6 +45,7 @@ public sealed class AppServices : IDisposable
         Endpoints.Changed += RefreshDevices;
         RefreshDevices();
         Profiles = new ProfileService(Engine);
+        Surround = new SurroundController(Engine, Apo, Profiles, () => Devices.StereoId);
     }
 
     public (string? StereoId, string? HandsFreeId) Devices { get; private set; }
@@ -61,11 +65,13 @@ public sealed class AppServices : IDisposable
     {
         Devices = Endpoints.Find();
         Engine.SetDevices(Devices.StereoId, Devices.HandsFreeId);
+        Surround?.Evaluate();
         StatusChanged?.Invoke();
     }
 
     public void Dispose()
     {
+        Surround.Dispose(); // restores the default device and drops the virtual block before the engine flushes
         Profiles.Dispose();
         Engine.Dispose();
         Endpoints.Dispose();

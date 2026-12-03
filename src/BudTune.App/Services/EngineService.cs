@@ -1,5 +1,6 @@
 using BudTune.Audio.Apo;
 using BudTune.Audio.Model;
+using BudTune.Audio.Surround;
 using BudTune.Audio.Windows;
 
 namespace BudTune.App.Services;
@@ -67,8 +68,35 @@ public sealed class EngineService : IDisposable
             _pluginsFor = dir;
         }
         var writer = new ApoConfigWriter(_deviceMatch, AppPaths.AssetsDir, _pluginsDir, _impulsesDir);
-        new ApoConfigFile(dir).Apply(writer.Write(p, _correction(p)));
+        new ApoConfigFile(dir).Apply(writer.Write(p, _correction(p), SurroundTargetFor(dir)));
         Written?.Invoke();
+    }
+
+    private sealed record SurroundState(string DeviceId, HrirSet? Hrir);
+    private volatile SurroundState? _surround; // set on the UI thread, read by the writer thread
+    private (string Id, string Dir)? _hrirMirror; // the HRIR set as copied into APO's config folder
+
+    /// <summary>
+    /// While the surround relay runs: the virtual 7.1 device and the HRIR set to render it with. Null = surround off
+    /// (no virtual device block).
+    /// </summary>
+    public void SetSurround(string? virtualDeviceId, HrirSet? hrir)
+    {
+        _surround = virtualDeviceId is null ? null : new SurroundState(virtualDeviceId, hrir);
+        Reapply();
+    }
+
+    private SurroundTarget? SurroundTargetFor(string configDir)
+    {
+        if (_surround is not { } s) return null;
+        HrirSet? hrir = null;
+        if (s.Hrir is { } set)
+        {
+            if (_hrirMirror?.Id != set.Id)
+                _hrirMirror = (set.Id, PluginMirror.Sync(set.Dir, configDir, Path.Combine("budtune-hrir", set.Id), "*.wav"));
+            hrir = new HrirSet(set.Id, _hrirMirror.Value.Dir);
+        }
+        return new SurroundTarget(ApoInstallation.EndpointGuid(s.DeviceId), hrir);
     }
 
     public void Dispose() => _throttle.Dispose();

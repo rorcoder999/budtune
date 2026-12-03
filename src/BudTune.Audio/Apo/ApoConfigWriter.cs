@@ -1,8 +1,12 @@
 using System.Text;
 using BudTune.Audio.Dsp;
 using BudTune.Audio.Model;
+using BudTune.Audio.Surround;
 
 namespace BudTune.Audio.Apo;
+
+/// <summary>The virtual 7.1 device (APO "Device:" selector) and the HRIR set to render it with (null = plain fold-down).</summary>
+public sealed record SurroundTarget(string DeviceMatch, HrirSet? Hrir);
 
 /// <summary>
 /// Turns a <see cref="SoundProfile"/> into the content of Equalizer APO's budtune.txt. All processing sits inside
@@ -21,10 +25,19 @@ public sealed class ApoConfigWriter(string deviceMatch, string assetsDir, string
     /// <summary>Folder with the room impulses room-*.wav (default: assets/impulses).</summary>
     public string ImpulsesDir { get; } = impulsesDir ?? Path.Combine(assetsDir, "impulses");
 
-    public string Write(SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correctionCurve)
+    /// <param name="surround">
+    /// The virtual 7.1 device while the surround relay runs (null otherwise). It gets its own Device block: the HRIR
+    /// mix-down, or a plain fold-down when bypassed or no HRIR set is chosen, so 7.1 content is never lost.
+    /// </param>
+    public string Write(SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correctionCurve, SurroundTarget? surround = null)
     {
         var sb = new StringBuilder(Header).Append($"Device: {DeviceMatch}\n");
         if (!p.Bypass) WriteChain(sb, p, correctionCurve, VstDir, ImpulsesDir);
+        if (surround is not null)
+        {
+            sb.Append($"Device: {surround.DeviceMatch}\n");
+            sb.Append(!p.Bypass && surround.Hrir is { } hrir ? ApoSections.Surround(hrir) : ApoSections.Downmix());
+        }
         return sb.Append("Device: all\n").ToString();
     }
 

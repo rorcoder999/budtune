@@ -9,6 +9,7 @@ namespace BudTune.App.Views;
 public partial class SetupView : UserControl, IDisposable
 {
     private const string ApoDownload = "https://sourceforge.net/projects/equalizerapo/files/";
+    private const string VbCablePage = "https://vb-audio.com/Cable/";
     private readonly AppServices _s;
 
     public SetupView(AppServices services)
@@ -16,10 +17,20 @@ public partial class SetupView : UserControl, IDisposable
         InitializeComponent();
         _s = services;
         _s.StatusChanged += Refresh;
+        _s.Surround.Changed += Refresh;
+        SurroundDeviceName.Text = _s.Surround.DeviceName;
         Refresh();
     }
 
-    public void Dispose() => _s.StatusChanged -= Refresh;
+    public void Dispose()
+    {
+        _s.StatusChanged -= Refresh;
+        _s.Surround.Changed -= Refresh;
+    }
+
+    private void OnVbCable(object sender, RoutedEventArgs e) => Process.Start(new ProcessStartInfo(VbCablePage) { UseShellExecute = true });
+
+    private void OnSaveSurroundDevice(object sender, RoutedEventArgs e) => _s.Surround.SetDeviceName(SurroundDeviceName.Text);
 
     private void Refresh() => Dispatcher.Invoke(() =>
     {
@@ -41,6 +52,14 @@ public partial class SetupView : UserControl, IDisposable
         OpenConfigurator.Visibility = state == ApoState.NotInstalled ? Visibility.Collapsed : Visibility.Visible;
         FixPermissions.Visibility = _s.LastWriteError is not null ? Visibility.Visible : Visibility.Collapsed;
         WriteError.Text = _s.LastWriteError is { } e ? "Could not write the settings: " + e : "";
+        var virt = VirtualSurroundDevice.Find(_s.Surround.DeviceName);
+        (SurroundDeviceStatus.Text, SurroundDeviceStatus.Foreground) = virt switch
+        {
+            null => ($"No “{_s.Surround.DeviceName}” device found", (System.Windows.Media.Brush)FindResource("Muted")),
+            { Is7Point1: false } => ($"Found “{virt.Name}”, but it is set to {virt.Channels} channels (needs 7.1)", (System.Windows.Media.Brush)FindResource("Warn")),
+            _ when _s.Apo.GetState(virt.Id) != ApoState.Ready => ($"Found “{virt.Name}” (7.1), but Equalizer APO is not enabled on it", (System.Windows.Media.Brush)FindResource("Warn")),
+            _ => ($"✔ “{virt.Name}” ready (7.1, Equalizer APO on)", (System.Windows.Media.Brush)FindResource("Accent")),
+        };
         BudsStatus.Text = budsConnected ? "Connected (music mode)" + (_s.Devices.HandsFreeId is not null ? " · call mode available" : "")
                                         : "Not connected to this PC";
     });

@@ -3,18 +3,54 @@ using BudTune.Audio.Model;
 
 namespace BudTune.App.ViewModels;
 
-/// <summary>Crossfeed and 3D widening of the active profile (surround joins in Task 11).</summary>
+/// <summary>Virtual 7.1 surround, 3D widening and crossfeed of the active profile.</summary>
 public sealed class SpatialViewModel : Observable, IDisposable
 {
     private readonly EngineService _engine;
+    private readonly SurroundController _surround;
+    private string _message = "";
 
-    public SpatialViewModel(EngineService engine)
+    public SpatialViewModel(EngineService engine, SurroundController surround)
     {
         _engine = engine;
+        _surround = surround;
         _engine.ProfileChanged += OnProfile;
+        _surround.Changed += OnSurround;
     }
 
-    public void Dispose() => _engine.ProfileChanged -= OnProfile;
+    public void Dispose()
+    {
+        _engine.ProfileChanged -= OnProfile;
+        _surround.Changed -= OnSurround;
+    }
+
+    private void OnSurround() => Raise(string.Empty);
+
+    // Virtual 7.1 surround
+    public bool SurroundOn { get => P.Surround.Enabled; set => Apply(P with { Surround = P.Surround with { Enabled = value } }); }
+    public IReadOnlyList<string> HrirSets => _surround.Sets.Select(s => s.Id).ToArray();
+    public string? SelectedHrir
+    {
+        get => P.Surround.HrirId;
+        set { if (value is not null) Apply(P with { Surround = P.Surround with { HrirId = value } }); }
+    }
+    public bool HasHrirSets => _surround.Sets.Count > 0;
+    public string SurroundStatus => _surround.Running
+        ? $"Running · relay delay {_surround.LatencyMs} ms" + (_surround.Status.Length > 0 ? " · " + _surround.Status : "")
+        : _surround.Status;
+    public string Message { get => _message; private set => Set(ref _message, value); }
+
+    public void ImportHrir(string path)
+    {
+        try
+        {
+            var set = _surround.Import(path);
+            SelectedHrir = set.Id;
+            Message = $"Imported “{set.Id}”.";
+        }
+        catch (FormatException e) { Message = e.Message; }
+        catch (IOException e) { Message = "Could not read the file: " + e.Message; }
+    }
 
     private SoundProfile P => _engine.Current;
     private void OnProfile(SoundProfile _) => Raise(string.Empty);

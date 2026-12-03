@@ -1,4 +1,5 @@
 using BudTune.Audio.Model;
+using BudTune.Audio.Surround;
 
 namespace BudTune.Audio.Apo;
 
@@ -39,6 +40,28 @@ public static class ApoSections
                $"Copy: L=L+{Num.F4(g)}*XL R=R+{Num.F4(g)}*XR\n" +
                Preamp(-20 * Math.Log10(1 + g));
     }
+
+    /// <summary>
+    /// Virtual 7.1 for the virtual device's block: every input speaker is convolved with its left-ear and right-ear
+    /// HRIR, and each ear sums them (LFE added at half level, without an HRIR).
+    /// </summary>
+    public static string Surround(HrirSet set)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var s in HrirSet.Speakers)
+            sb.Append($"Copy: {s}_l={s} {s}_r={s}\n")
+              .Append($"Channel: {s}_l\n").Append($"Convolution: {set.FilePath(s, "left")}\n")
+              .Append($"Channel: {s}_r\n").Append($"Convolution: {set.FilePath(s, "right")}\n");
+        sb.Append("Channel: all\n")
+          .Append($"Copy: L={string.Join("+", HrirSet.Speakers.Select(s => s + "_l"))}+0.5*LFE ")
+          .Append($"R={string.Join("+", HrirSet.Speakers.Select(s => s + "_r"))}+0.5*LFE\n")
+          .Append(Preamp(-6));
+        return sb.ToString();
+    }
+
+    /// <summary>Plain 7.1 → stereo fold-down (no HRIR): used while bypassed or before an HRIR set is chosen.</summary>
+    public static string Downmix()
+        => "Copy: L=L+0.7071*C+0.7071*SL+0.7071*RL+0.5*LFE R=R+0.7071*C+0.7071*SR+0.7071*RR+0.5*LFE\n" + Preamp(-6);
 
     public static string RoomFile(RoomSize room) => $"room-{room.ToString().ToLowerInvariant()}.wav";
 

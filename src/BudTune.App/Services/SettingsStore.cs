@@ -8,7 +8,9 @@ public sealed record AppSettings(
     string ActiveProfile,
     bool AutoSwitch,
     IReadOnlyList<AppRule> Rules,
-    IReadOnlyDictionary<string, string> Hotkeys)
+    IReadOnlyDictionary<string, string> Hotkeys,
+    string SurroundDeviceName = BudTune.Audio.Windows.VirtualSurroundDevice.DefaultNameMatch,
+    string? SurroundRestoreDeviceId = null)
 {
     public static AppSettings Default { get; } = new("Music", AutoSwitch: true, [], HotkeyService.DefaultBindings);
 }
@@ -27,7 +29,11 @@ public static class SettingsStore
             // Fill anything missing from an older or hand-edited file.
             var hotkeys = new Dictionary<string, string>(HotkeyService.DefaultBindings);
             foreach (var (k, v) in s.Hotkeys ?? new Dictionary<string, string>()) hotkeys[k] = v;
-            return s with { ActiveProfile = s.ActiveProfile ?? "Music", Rules = s.Rules ?? [], Hotkeys = hotkeys };
+            return s with
+            {
+                ActiveProfile = s.ActiveProfile ?? "Music", Rules = s.Rules ?? [], Hotkeys = hotkeys,
+                SurroundDeviceName = s.SurroundDeviceName ?? BudTune.Audio.Windows.VirtualSurroundDevice.DefaultNameMatch,
+            };
         }
         catch (Exception e) when (e is JsonException or IOException)
         {

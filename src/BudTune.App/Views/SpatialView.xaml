@@ -12,6 +12,27 @@
         <StackPanel x:Name="Root" MaxWidth="820" HorizontalAlignment="Left">
             <TextBlock Text="3D &amp; Surround" Style="{StaticResource H1}" />
 
+            <!-- Surround -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox Content="Virtual 7.1 surround" FontWeight="SemiBold" FontSize="15" IsChecked="{Binding SurroundOn}" />
+                    <TextBlock Style="{StaticResource Note}" TextWrapping="Wrap" Margin="24,0,0,4"
+                               Text="Games and films in 7.1 are placed around you, using head-related impulse responses (HRIR). Needs a virtual 7.1 device (see Setup)." />
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding SurroundOn}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="HRIR set" Margin="24,0,0,0" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" Width="220" ItemsSource="{Binding HrirSets}" SelectedItem="{Binding SelectedHrir}"
+                                  IsEnabled="{Binding HasHrirSets}" />
+                        <Button Grid.Column="2" Content="Import HeSuVi file…" Click="OnImportHrir" HorizontalAlignment="Left" Margin="10,0,0,0"
+                                ToolTip="A 14-channel WAV from HeSuVi's hrir folder, the ASH Listening Set or Impulcifer" />
+                    </Grid>
+                    <TextBlock Text="{Binding SurroundStatus}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="24,8,0,0" />
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="24,4,0,0" />
+                </StackPanel>
+            </Border>
+
             <!-- Widening -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
