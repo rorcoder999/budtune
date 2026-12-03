@@ -1,0 +1,72 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using BudTune.App.Services;
+using BudTune.App.Views;
+using H.NotifyIcon;
+
+namespace BudTune.App.Tray;
+
+/// <summary>
+/// The tray icon and its menu. The main window is created on demand and fully released when closed,
+/// so BudTune stays light while it only sits in the tray.
+/// </summary>
+public sealed class TrayController : IDisposable
+{
+    private readonly AppServices _services;
+    private readonly TaskbarIcon _icon;
+    private readonly MenuItem _bypass;
+    private MainWindow? _window;
+
+    public TrayController(AppServices services)
+    {
+        _services = services;
+        _bypass = new MenuItem { Header = "Bypass sound engine", IsCheckable = true };
+        _bypass.Click += (_, _) => _services.Engine.SetBypass(_bypass.IsChecked);
+        _services.Engine.ProfileChanged += p => _bypass.Dispatcher.Invoke(() => _bypass.IsChecked = p.Bypass);
+
+        var open = new MenuItem { Header = "Open BudTune", FontWeight = FontWeights.SemiBold };
+        open.Click += (_, _) => ShowWindow();
+        var quit = new MenuItem { Header = "Quit" };
+        quit.Click += (_, _) => Application.Current.Shutdown();
+
+        var menu = new ContextMenu();
+        menu.Items.Add(open);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(_bypass);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(quit);
+
+        _icon = new TaskbarIcon
+        {
+            ToolTipText = "BudTune",
+            IconSource = new BitmapImage(new Uri("pack://application:,,,/Assets/budtune.ico")),
+            ContextMenu = menu,
+            NoLeftClickDelay = true,
+        };
+        _icon.TrayLeftMouseUp += (_, _) => ToggleWindow();
+        _icon.ForceCreate(enablesEfficiencyMode: false);
+    }
+
+    public void ShowWindow()
+    {
+        if (_window is null)
+        {
+            _window = new MainWindow(_services);
+            _window.Closed += (_, _) => _window = null;
+            _window.Show();
+        }
+        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+        _window.Activate();
+    }
+
+    private void ToggleWindow()
+    {
+        if (_window is { IsActive: true }) _window.Close();
+        else ShowWindow();
+    }
+
+    public void SetToolTip(string text) => _icon.ToolTipText = text;
+
+    public void Dispose() => _icon.Dispose();
+}

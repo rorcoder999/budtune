@@ -1,0 +1,48 @@
+<UserControl x:Class="BudTune.App.Views.SetupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Setup" Style="{StaticResource H1}" />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Sound engine (Equalizer APO)" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                    <TextBlock x:Name="ApoStatus" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBlock x:Name="ApoHelp" Style="{StaticResource Note}" Margin="0,0,0,10" />
+                    <WrapPanel>
+                        <Button x:Name="DownloadApo" Content="Open Equalizer APO download page" Style="{StaticResource Primary}" Click="OnDownload" />
+                        <Button x:Name="OpenConfigurator" Content="Open APO Configurator" Click="OnConfigurator" />
+                        <Button x:Name="FixPermissions" Content="Fix config folder permissions" Click="OnFixPermissions" />
+                        <Button Content="Check again" Click="OnRecheck" />
+                    </WrapPanel>
+                    <TextBlock x:Name="WriteError" Foreground="{StaticResource Bad}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Buds" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                    <TextBlock x:Name="BudsStatus" />
+                    <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0"
+                               Text="Effects apply only while the buds are the active output. Other speakers and headphones are never touched." />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Best quality" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                    <TextBlock Style="{StaticResource Note}">
+                        The Buds Air 5 support the SBC and AAC Bluetooth codecs; Windows uses AAC, the best they have.
+                        <LineBreak /><LineBreak />
+                        Apple Music and other players: if a player offers an "exclusive mode" output option, leave it off.
+                        Exclusive mode skips Equalizer APO, so none of BudTune's effects would apply.
+                        <LineBreak /><LineBreak />
+                        When an app uses the buds' microphone, Windows switches them to call quality (mono). BudTune warns you
+                        when that happens and can keep the buds in music mode.
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

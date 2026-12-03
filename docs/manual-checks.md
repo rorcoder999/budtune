@@ -1,0 +1,24 @@
+# Manual checks
+
+Checks that need the real buds, Equalizer APO or the phone, so no automated test can do them.
+Each check has a status: **pending** until someone runs it, then **pass** or **fail** with a date and what was seen.
+
+## Sound engine (Equalizer APO)
+
+Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in its Configurator, then a restart.
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| A1 | APO detection | Open BudTune → Setup | "✔ Active on the buds" | pending |
+| A2 | FxProperties CLSID | `reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\{buds endpoint}\FxProperties"` | Contains `{EACD2258-FCAC-4FF4-B36D-419E924A6D79}` or `{EC1CC9CE-FAED-4822-828A-82A81A6F018F}`; if APO uses another CLSID, update `ApoInstallation` | pending |
+| A3 | Device selector | Open `<APO config>\budtune.txt` | First line after the header is `Device: <buds GUID>`; APO's Editor shows the block applying to the buds only | pending |
+| A4 | Audible EQ | Equalizer → add a Peak at 1000 Hz, +12 dB, Q 1; play music | A clear, nasal boost | pending |
+| A5 | Bypass | Tick "Bypass all effects" | The boost goes away within a second | pending |
+| A6 | Other outputs untouched | Switch Windows output to the laptop speakers with the same EQ | No boost on the speakers | pending |
+| A7 | Not writable | Remove write access to the APO config folder, change a band | Setup shows the error and "Fix config folder permissions"; the fix (UAC prompt) restores writing | pending |
+
+## Buds protocol
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| B1 | Buds in closed case | Put both buds in the case, close it, run `BudProbe battery` | Clean "device not reachable" error (exit 2), no hang | pending |
