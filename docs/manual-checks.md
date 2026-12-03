@@ -38,3 +38,12 @@ Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in it
 | P2 | Hotkey | Ctrl+Alt+2 with another app in front | Gaming becomes active | pass 2026-12-03 (scripted keypress) |
 | P3 | Hotkey in a full-screen game | Start a game with a rule, press Ctrl+Alt+1 and Ctrl+Alt+B in game | Profile switches within 1 s; bypass toggles; the game keeps focus | pending |
 | P4 | Bud settings on switch | With the buds connected (after Task 2), switch to Gaming | Buds enter game mode | pending (needs BudSession) |
+
+## Bass, clarity, dynamics (needs Equalizer APO and the Airwindows plugins in assets\vst\airwindows)
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| V1 | Plugin parameter names | Turn on Deep bass, Clarity and Night mode; open APO's Configuration Editor on `config\budtune.txt` | Each VSTPlugin line loads (no red error); the plugin panels show the values BudTune wrote (BassKit Drive/BassOut, Exciter Excite, Pressure4 Pressure) | pending |
+| V2 | Plugins load from APO's folder | After V1, check `config\budtune-vst\` | The four DLLs are there and the VSTPlugin lines point at them | pending |
+| V3 | Limiter keeps peaks below 0 dBTP | Shelf +12 dB, Deep bass 100 %, play a loud track; record the output (loopback) and measure it with earshot `measure` | True peak ≤ −0.3 dBTP, no audible crackle | pending |
+| V4 | Night mode by ear | A film with quiet dialogue and loud effects, Night mode 60 % | Dialogue easier to follow; explosions not startling | pending |

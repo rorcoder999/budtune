@@ -8,4 +8,7 @@ public static class AppPaths
 
     /// <summary>assets\ next to the exe (measurements, targets, impulses, vst).</summary>
     public static string AssetsDir { get; } = Path.Combine(AppContext.BaseDirectory, "assets");
+
+    /// <summary>assets\vst\airwindows: the bundled effect plugins (copied into APO's config folder when used).</summary>
+    public static string VstDir { get; } = Path.Combine(AssetsDir, "vst", "airwindows");
 }

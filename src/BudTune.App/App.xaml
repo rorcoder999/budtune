@@ -147,6 +147,18 @@
                 <Setter Property="Foreground" Value="{StaticResource Text}" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
                 <Setter Property="Margin" Value="0,4,12,4" />
+                <Style.Triggers>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Opacity" Value="0.4" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+            <Style TargetType="Slider">
+                <Style.Triggers>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Opacity" Value="0.35" />
+                    </Trigger>
+                </Style.Triggers>
             </Style>
 
             <!-- Navigation entries: RadioButtons drawn as list rows -->

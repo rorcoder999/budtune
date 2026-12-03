@@ -1,0 +1,101 @@
+<UserControl x:Class="BudTune.App.Views.EnhanceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="Row" TargetType="Grid">
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+            <TextBlock Text="Bass &amp; Enhance" Style="{StaticResource H1}" />
+            <TextBlock Text="{Binding PluginsNote}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+            <!-- Bass -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Bass" FontWeight="SemiBold" FontSize="15" />
+                    <Grid Style="{StaticResource Row}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Content="Bass shelf" IsChecked="{Binding ShelfOn}" VerticalAlignment="Center" />
+                        <Slider Grid.Column="1" Minimum="0" Maximum="12" TickFrequency="0.5" IsSnapToTickEnabled="True"
+                                Value="{Binding ShelfDb}" IsEnabled="{Binding ShelfOn}" VerticalAlignment="Center" ToolTip="Boost (dB)" />
+                        <TextBlock Grid.Column="2" Text="{Binding ShelfText}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Shelf corner" Foreground="{StaticResource Muted}" Margin="24,0,0,0" VerticalAlignment="Center" />
+                        <Slider Grid.Column="1" Minimum="40" Maximum="250" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding ShelfHz}" IsEnabled="{Binding ShelfOn}" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding BassPluginInstalled}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Content="Deep bass (harmonics)" IsChecked="{Binding PsychoOn}" VerticalAlignment="Center"
+                                  ToolTip="Adds bass harmonics, so low notes sound fuller without pushing the drivers harder" />
+                        <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding PsychoPercent}" IsEnabled="{Binding PsychoOn}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding PsychoPercent, StringFormat={}{0:0} %}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Clarity and loudness -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Clarity &amp; loudness" FontWeight="SemiBold" FontSize="15" />
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding ClarityPluginInstalled}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Content="Clarity" IsChecked="{Binding ClarityOn}" VerticalAlignment="Center"
+                                  ToolTip="Brings out detail in vocals and instruments" />
+                        <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding ClarityPercent}" IsEnabled="{Binding ClarityOn}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding ClarityPercent, StringFormat={}{0:0} %}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Content="Loudness compensation" IsChecked="{Binding LoudnessOn}" VerticalAlignment="Center"
+                                  ToolTip="Keeps bass and treble present when you listen quietly" />
+                        <Slider Grid.Column="1" Minimum="60" Maximum="90" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="{Binding LoudnessReference}" IsEnabled="{Binding LoudnessOn}" VerticalAlignment="Center"
+                                ToolTip="Reference level: lower it if the effect is too strong" />
+                        <TextBlock Grid.Column="2" Text="{Binding LoudnessReference, StringFormat=Reference {0:0} dB}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Dynamics -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Dynamics" FontWeight="SemiBold" FontSize="15" />
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding CompressorPluginInstalled}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Content="Night mode" IsChecked="{Binding CompressorOn}" VerticalAlignment="Center"
+                                  ToolTip="Evens out loud and quiet parts (compressor)" />
+                        <Slider Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding CompressorPercent}" IsEnabled="{Binding CompressorOn}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding CompressorPercent, StringFormat={}{0:0} %}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Content="Limiter" IsChecked="{Binding LimiterOn}" IsEnabled="{Binding LimiterEditable}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{Binding LimiterNote}" Style="{StaticResource Note}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
