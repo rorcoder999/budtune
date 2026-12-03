@@ -13,7 +13,8 @@ public partial class EqView : UserControl, IDisposable
     public EqView(AppServices services)
     {
         InitializeComponent();
-        _vm = new EqViewModel(services.Engine);
+        _vm = new EqViewModel(services.Engine, services.Correction?.TargetIds,
+            p => services.Correction?.For(p, services.BudState.EqPreset, services.BudState.Noise));
         DataContext = _vm;
         Graph.BandEdited += _vm.EditBand;
         Graph.AddRequested += (hz, db) => _vm.AddBand(hz, db);

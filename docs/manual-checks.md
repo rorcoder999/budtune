@@ -22,3 +22,10 @@ Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in it
 | # | Check | How | Expected | Status |
 |---|-------|-----|----------|--------|
 | B1 | Buds in closed case | Put both buds in the case, close it, run `BudProbe battery` | Clean "device not reachable" error (exit 2), no hang | pending |
+
+## Buds correction
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| C1 | Correction by ear | Equalizer → tick "Buds correction" (Harman in-ear 2019, 100 %); A/B with the tick off on a few familiar tracks | Less boomy low-mids and less sharp 6–10 kHz; never harsh. If the treble sounds dull, note the strength that sounds right | pending |
+| C2 | Target switch | Switch target to "Neutral (AutoEq in-ear)" | Noticeably less bass than Harman | pending |

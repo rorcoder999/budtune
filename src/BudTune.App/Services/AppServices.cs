@@ -1,4 +1,6 @@
+using BudTune.Audio.Correction;
 using BudTune.Audio.Windows;
+using BudTune.Protocol.Features;
 
 namespace BudTune.App.Services;
 
@@ -10,6 +12,14 @@ public sealed class AppServices : IDisposable
     public BudsEndpoints Endpoints { get; } = new();
     public EngineService Engine { get; }
 
+    /// <summary>Buds correction (null when the bundled assets could not be read).</summary>
+    public CorrectionProvider? Correction { get; }
+
+    /// <summary>The buds' current onboard EQ preset and noise mode (null = unknown); the correction follows it.</summary>
+    public (int? EqPreset, NoiseMode? Noise) BudState { get; private set; }
+
+    public static string CalibrationPath => Path.Combine(AppPaths.DataDir, "calibration.json");
+
     /// <summary>Last write error, shown by the Setup view; null when the last write worked.</summary>
     public string? LastWriteError { get; private set; }
 
@@ -18,7 +28,12 @@ public sealed class AppServices : IDisposable
     public AppServices()
     {
         Apo = new ApoInstallation(Registry);
-        Engine = new EngineService(Apo, _ => null);
+        try { Correction = CorrectionProvider.LoadAssets(AppPaths.AssetsDir, StateOffsets.Load(CalibrationPath)); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
+        {
+            Correction = null; // the app still works; the correction panel says it is unavailable
+        }
+        Engine = new EngineService(Apo, p => Correction?.For(p, BudState.EqPreset, BudState.Noise));
         Engine.WriteFailed += e => { LastWriteError = e.Message; StatusChanged?.Invoke(); };
         Engine.Written += () => { if (LastWriteError is null) return; LastWriteError = null; StatusChanged?.Invoke(); };
         Endpoints.Changed += RefreshDevices;
@@ -29,6 +44,14 @@ public sealed class AppServices : IDisposable
 
     public ApoState ApoState => Devices.StereoId is { } id ? Apo.GetState(id) :
         string.IsNullOrEmpty(Apo.ConfigDir) ? ApoState.NotInstalled : ApoState.InstalledDeviceNotEnabled;
+
+    /// <summary>Called when the buds report a new onboard EQ preset or noise mode.</summary>
+    public void SetBudState(int? eqPreset, NoiseMode? noise)
+    {
+        if (BudState == (eqPreset, noise)) return;
+        BudState = (eqPreset, noise);
+        Engine.Reapply();
+    }
 
     public void RefreshDevices()
     {

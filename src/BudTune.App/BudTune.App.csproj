@@ -21,4 +21,8 @@
   <ItemGroup>
     <Resource Include="Assets\budtune.ico" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Measurements, targets and other data files, copied next to the exe as assets\... -->
+    <None Include="..\..\assets\**\*" LinkBase="assets" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

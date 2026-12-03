@@ -53,6 +53,11 @@ public sealed class BandRow : Observable
     }
 }
 
+public sealed record TargetOption(string Id, string Name)
+{
+    public override string ToString() => Name;
+}
+
 public sealed record EqPreset(string Name, IReadOnlyList<EqBand> Bands)
 {
     public override string ToString() => Name;
@@ -78,16 +83,30 @@ public sealed class EqViewModel : Observable, IDisposable
             .Select(f => new EqBand(FilterType.Peak, f, 0, 1.41)).ToArray()),
     ];
 
+    private static readonly Dictionary<string, string> TargetNames = new()
+    {
+        ["harman-ie-2019"] = "Harman in-ear 2019",
+        ["autoeq-in-ear"] = "Neutral (AutoEq in-ear)",
+    };
+
     private readonly EngineService _engine;
+    private readonly Func<SoundProfile, IReadOnlyList<(double Hz, double Db)>?> _correctionFor;
+    private IReadOnlyList<(double Hz, double Db)>? _overlay;
     private bool _loading;
     private int _selected = -1;
     private IReadOnlyList<EqBand> _bands = [];
 
     public ObservableCollection<BandRow> Rows { get; } = new();
 
-    public EqViewModel(EngineService engine)
+    public EqViewModel(EngineService engine, IReadOnlyCollection<string>? targetIds = null,
+        Func<SoundProfile, IReadOnlyList<(double Hz, double Db)>?>? correctionFor = null)
     {
         _engine = engine;
+        _correctionFor = correctionFor ?? (_ => null);
+        Targets = (targetIds ?? [])
+            .Select(id => new TargetOption(id, TargetNames.GetValueOrDefault(id, id)))
+            .OrderBy(t => t.Id == "harman-ie-2019" ? 0 : 1).ThenBy(t => t.Name)
+            .ToArray();
         _engine.ProfileChanged += OnProfile;
         Load(_engine.Current);
     }
@@ -112,9 +131,53 @@ public sealed class EqViewModel : Observable, IDisposable
         get
         {
             var p = _engine.Current;
-            var db = p.AutoPreamp ? AutoPreamp.Compute(p.Bands) : p.ManualPreampDb;
+            var db = p.AutoPreamp ? AutoPreamp.Compute(p.Bands, _correctionFor(p)) : p.ManualPreampDb;
             return $"Preamp {db:+0.0;-0.0;0.0} dB" + (p.AutoPreamp ? " (auto, prevents clipping)" : "");
         }
+    }
+
+    // ----- Buds correction -----
+
+    public IReadOnlyList<TargetOption> Targets { get; }
+    public bool CorrectionAvailable => Targets.Count > 0;
+
+    public bool CorrectionOn
+    {
+        get => _engine.Current.Correction.Enabled;
+        set => SetCorrection(_engine.Current.Correction with { Enabled = value });
+    }
+
+    public TargetOption? SelectedTarget
+    {
+        get => Targets.FirstOrDefault(t => t.Id == _engine.Current.Correction.TargetId);
+        set { if (value is not null) SetCorrection(_engine.Current.Correction with { TargetId = value.Id }); }
+    }
+
+    /// <summary>0–100 %, in 5 % steps.</summary>
+    public double StrengthPercent
+    {
+        get => _engine.Current.Correction.Strength * 100;
+        set => SetCorrection(_engine.Current.Correction with { Strength = Math.Clamp(Math.Round(value / 5) * 5, 0, 100) / 100 });
+    }
+
+    public string StrengthText => $"{StrengthPercent:0} %";
+
+    /// <summary>The correction curve currently applied, drawn on the graph (null when off).</summary>
+    public IReadOnlyList<(double Hz, double Db)>? Overlay { get => _overlay; private set => Set(ref _overlay, value); }
+
+    private void SetCorrection(CorrectionSettings c)
+    {
+        if (c == _engine.Current.Correction) return;
+        _engine.Apply(_engine.Current with { Correction = c });
+    }
+
+    private void RaiseCorrection()
+    {
+        Overlay = _correctionFor(_engine.Current);
+        Raise(nameof(CorrectionOn));
+        Raise(nameof(SelectedTarget));
+        Raise(nameof(StrengthPercent));
+        Raise(nameof(StrengthText));
     }
 
     public void AddBand(double hz = 1000, double gain = 0)
@@ -170,6 +233,7 @@ public sealed class EqViewModel : Observable, IDisposable
         Raise(nameof(PreampText));
         Raise(nameof(AutoPreampOn));
         Raise(nameof(CanAdd));
+        RaiseCorrection();
     }
 
     private void Load(SoundProfile p)
@@ -193,6 +257,7 @@ public sealed class EqViewModel : Observable, IDisposable
         Raise(nameof(PreampText));
         Raise(nameof(AutoPreampOn));
         Raise(nameof(CanAdd));
+        RaiseCorrection();
     }
 
     private void Hook(BandRow row) => row.PropertyChanged += OnRowChanged;
