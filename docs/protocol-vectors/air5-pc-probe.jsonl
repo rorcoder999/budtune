@@ -1,0 +1,16 @@
+{"t":"2026-12-03T23:23:43.653+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":17,"payload":"0203010002000304","raw":"aa0f000004021108000203010002000304"}
+{"t":"2026-12-03T23:23:43.647+05:30","dir":"pc->buds","flags":0,"code":"0x0106","name":"BatteryReq","seq":0,"payload":"","raw":"aa0700000601000000"}
+{"t":"2026-12-03T23:23:43.669+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":18,"payload":"0103015a024603e4","raw":"aa0f000004021208000103015a024603e4"}
+{"t":"2026-12-03T23:23:43.670+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":19,"payload":"0203010002000304","raw":"aa0f000004021308000203010002000304"}
+{"t":"2026-12-03T23:23:43.671+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":20,"payload":"0103015a024603e4","raw":"aa0f000004021408000103015a024603e4"}
+{"t":"2026-12-03T23:23:43.713+05:30","dir":"buds->pc","flags":0,"code":"0x8106","name":"BatteryRet","seq":0,"payload":"0003015a024603e4","raw":"aa0f000006810008000003015a024603e4"}
+{"t":"2026-12-03T23:23:53.788+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":21,"payload":"0203010002000304","raw":"aa0f000004021508000203010002000304"}
+{"t":"2026-12-03T23:23:53.783+05:30","dir":"pc->buds","flags":0,"code":"0x0105","name":"FirmwareReq","seq":0,"payload":"","raw":"aa0700000501000000"}
+{"t":"2026-12-03T23:23:53.803+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":22,"payload":"0103015a024603e4","raw":"aa0f000004021608000103015a024603e4"}
+{"t":"2026-12-03T23:23:53.804+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":23,"payload":"0203010002000304","raw":"aa0f000004021708000203010002000304"}
+{"t":"2026-12-03T23:23:53.804+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":24,"payload":"0103015a024603e4","raw":"aa0f000004021808000103015a024603e4"}
+{"t":"2026-12-03T23:23:53.834+05:30","dir":"buds->pc","flags":0,"code":"0x8105","name":"FirmwareRet","seq":0,"payload":"0009312c312c3131312c312c322c312e312e302e35322c312c332c312e312e302e35322c322c312c3131312c322c322c312e312e302e35322c322c332c312e312e302e35322c332c312c3131312c332c322c302c332c332c30","raw":"aa60000005810059000009312c312c3131312c312c322c312e312e302e35322c312c332c312e312e302e35322c322c312c3131312c322c322c312e312e302e35322c322c332c312e312e302e35322c332c312c3131312c332c322c302c332c332c30"}
+{"t":"2026-12-03T23:24:08.284+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":25,"payload":"0203010002000304","raw":"aa0f000004021908000203010002000304"}
+{"t":"2026-12-03T23:24:08.301+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":26,"payload":"0103015a024603e4","raw":"aa0f000004021a08000103015a024603e4"}
+{"t":"2026-12-03T23:24:08.301+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":27,"payload":"0203010002000304","raw":"aa0f000004021b08000203010002000304"}
+{"t":"2026-12-03T23:24:08.302+05:30","dir":"buds->pc","flags":0,"code":"0x0204","name":"SubscriptionRet","seq":28,"payload":"0103015a024603e4","raw":"aa0f000004021c08000103015a024603e4"}
