@@ -1,0 +1,8 @@
+bin/
+obj/
+captures/
+*.zip
+dist/
+.superpowers/
+.vs/
+*.user
