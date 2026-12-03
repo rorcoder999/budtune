@@ -50,8 +50,22 @@ public partial class App : Application
             ex.Handled = true;
         };
 
-        Services = new AppServices();
-        _tray = new TrayController(Services);
+        // A failure here would otherwise leave a process with no window and no tray icon that still holds the
+        // single-instance lock (every relaunch would only signal it): log it, say so, and exit.
+        try
+        {
+            Services = new AppServices();
+            _tray = new TrayController(Services);
+        }
+        catch (Exception ex)
+        {
+            try { File.AppendAllText(Path.Combine(AppPaths.DataDir, "error.log"), $"{DateTime.Now:O} startup\n{ex}\n\n"); }
+            catch (IOException) { }
+            MessageBox.Show("BudTune could not start: " + ex.Message + "\n\nDetails are in %APPDATA%\\BudTune\\error.log.",
+                "BudTune", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
         new Thread(() =>
         {
             while (_showSignal.WaitOne()) Dispatcher.Invoke(() => _tray?.ShowWindow());

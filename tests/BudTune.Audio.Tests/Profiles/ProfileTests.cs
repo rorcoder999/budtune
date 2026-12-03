@@ -43,6 +43,46 @@ public sealed class ProfileTests : IDisposable
     }
 
     [Fact]
+    public void ProfileStore_MissingSection_IsRepaired()
+    {
+        // Valid JSON, but hand-edited: no Surround, Widening null, no Dynamics.
+        File.WriteAllText(Path.Combine(_dir, "profiles.json"),
+            """{ "Version": 1, "Profiles": [ { "Name": "Mine", "Bands": [], "AutoPreamp": true, "Widening": null } ] }""");
+        var loaded = new ProfileStore(_dir).Load(out _);
+
+        var p = Assert.Single(loaded);
+        Assert.Equal("Mine", p.Name);
+        var d = SoundProfile.Default("Mine");
+        Assert.Equal(d.Surround, p.Surround);
+        Assert.Equal(d.Widening, p.Widening);
+        Assert.Equal(d.Dynamics, p.Dynamics);
+        Assert.Equal(d.Correction, p.Correction);
+    }
+
+    [Fact]
+    public void ProfileStore_UnreadableFile_FallsBackWithWarning()
+    {
+        var path = Path.Combine(_dir, "profiles.json");
+        new ProfileStore(_dir).Save([Sample()]);
+        using var locked = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var loaded = new ProfileStore(_dir).Load(out var warning);
+
+        Assert.Equal(BuiltInProfiles.All.Select(x => x.Name), loaded.Select(x => x.Name));
+        Assert.NotNull(warning);
+    }
+
+    [Fact]
+    public void Import_MissingSections_AreRepaired()
+    {
+        var path = Path.Combine(_dir, "shared.json");
+        File.WriteAllText(path, """{ "Name": "Shared", "Bands": [], "AutoPreamp": true }""");
+        var p = new ProfileStore(_dir).Import(path);
+        Assert.NotNull(p.Surround);
+        Assert.NotNull(p.Loudness);
+    }
+
+    [Fact]
     public void ProfileStore_CorruptFile_FallsBackAndKeepsBackup()
     {
         File.WriteAllText(Path.Combine(_dir, "profiles.json"), "{ not json");

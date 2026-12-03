@@ -11,7 +11,7 @@ on the buds. Other speakers and headphones are never touched.
 
 | Page | What you get |
 |------|--------------|
-| Equalizer | Buds correction (from measurements, follows the buds' own EQ preset and noise mode), up to 20 parametric bands, AutoEq import, preamp with auto headroom, balance |
+| Equalizer | Buds correction (from measurements, follows the buds' own EQ preset and noise mode), up to 20 parametric bands, AutoEq import, preamp with auto headroom |
 | Bass & Enhance | Bass shelf, psychoacoustic bass, clarity (exciter), loudness compensation, compressor, limiter |
 | 3D & Surround | Crossfeed, 3D widening with an optional room, virtual 7.1 surround with your own HRIR set |
 | Ear calibration | A short hearing test per ear; small per-ear corrections (at most ±6 dB) |
@@ -68,8 +68,12 @@ untick it to make calls with the buds again.
 
 - **Nothing is ever written to the buds' firmware.** BudTune talks to the buds only on their control channel,
   and only with commands seen in realme Link's own traffic, using values within realme Link's ranges.
-- **Hearing.** Any boost turns the limiter on. The ear calibration test starts quiet (−60 dBFS) and never goes
-  above −20 dBFS.
+- **Hearing.** Auto preamp lowers the level by the largest boost of the EQ, bass shelf, correction, ear calibration
+  and widening, so they do not clip. With manual preamp and no limiter plugin, the preamp still never leaves less
+  headroom than auto would. Loudness correction and the plugin effects are only fully guarded once the limiter
+  plugin is installed; with it, any boost turns the limiter on. The 3D room is never louder than the dry sound. Values from imported or hand-edited
+  profiles are kept within the same limits as the app's controls. The ear calibration test starts quiet (−60 dBFS)
+  and never goes above −20 dBFS.
 - **Reversible.** Bypass (tray menu or Ctrl+Alt+B) turns every effect off at once. Surround puts your previous
   default output back when it stops, and music-only mode is undone by the same checkbox.
 

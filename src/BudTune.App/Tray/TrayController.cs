@@ -18,6 +18,7 @@ public sealed class TrayController : IDisposable
     private readonly MenuItem _bypass;
     private readonly MenuItem _profiles = new() { Header = "Profile" };
     private MainWindow? _window;
+    private string _balloonPage = "Setup"; // where clicking the last notification leads
 
     public TrayController(AppServices services)
     {
@@ -53,11 +54,17 @@ public sealed class TrayController : IDisposable
 
         _services.HandsFree.HandsFreeStarted += apps => _icon.Dispatcher.Invoke(() =>
         {
+            _balloonPage = "Setup";
             var who = apps.Count > 0 ? string.Join(", ", apps) : "an app";
             _icon.ShowNotification("Music switched to call quality",
                 $"Music switched to call quality because {who} is using the buds' microphone. Click for music-only mode.");
         });
-        _icon.TrayBalloonTipClicked += (_, _) => ShowWindow("Setup");
+        _icon.TrayBalloonTipClicked += (_, _) => ShowWindow(_balloonPage);
+        if (_services.Profiles.LoadWarning is { } warning)
+        {
+            _balloonPage = "Profiles";
+            _icon.ShowNotification("Your profiles were not loaded", warning);
+        }
     }
 
     private void RebuildProfiles()

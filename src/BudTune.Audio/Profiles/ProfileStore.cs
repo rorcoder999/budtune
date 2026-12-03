@@ -36,8 +36,15 @@ public sealed partial class ProfileStore
         try
         {
             var file = JsonSerializer.Deserialize<ProfilesFile>(File.ReadAllText(_path), Json);
-            if (file?.Profiles is { Count: > 0 } list && list.All(p => p is not null && p.Bands is not null)) return list;
+            // Hand-edited or older files can leave sections out: Sanitize gives them their defaults.
+            if (file?.Profiles is { Count: > 0 } list && list.All(p => p is not null)) return list.Select(ProfileLimits.Sanitize).ToList();
             throw new JsonException("No profiles in the file.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            warning = $"Your profiles file could not be opened ({e.Message}); the built-in profiles are loaded for now. " +
+                      "Your file was not changed.";
+            return BuiltInProfiles.All;
         }
         catch (JsonException e)
         {
@@ -62,7 +69,7 @@ public sealed partial class ProfileStore
         {
             try
             {
-                return JsonSerializer.Deserialize<SoundProfile>(text, Json) ?? throw new FormatException("Empty profile file.");
+                return ProfileLimits.Sanitize(JsonSerializer.Deserialize<SoundProfile>(text, Json) ?? throw new FormatException("Empty profile file."));
             }
             catch (JsonException e) { throw new FormatException("Not a BudTune profile: " + e.Message, e); }
         }

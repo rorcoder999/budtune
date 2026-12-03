@@ -32,6 +32,23 @@ public static class DefaultDevice
         finally { Marshal.ReleaseComObject(policy); }
     }
 
+    /// <summary>Sets the default and checks that Windows now reports it.</summary>
+    public static bool SetAndCheck(string deviceId) => Set(deviceId) && Get() == deviceId;
+
+    /// <summary>The first active playback device other than <paramref name="except"/>, or null.</summary>
+    public static string? FirstActiveRender(params string?[] except)
+    {
+        try
+        {
+            using var e = new MMDeviceEnumerator();
+            foreach (var d in e.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+                using (d)
+                    if (!except.Contains(d.ID)) return d.ID;
+        }
+        catch (COMException) { }
+        return null;
+    }
+
     [ComImport, Guid("870af99c-171d-4f9e-af0d-e63df40c2bc9")]
     private class CPolicyConfigClient;
 

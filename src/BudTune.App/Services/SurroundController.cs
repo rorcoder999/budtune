@@ -120,11 +120,20 @@ public sealed class SurroundController : IDisposable
         if (_engineState is not null) { _engineState = null; _engine.SetSurround(null, null); }
         // Restore the default device saved when surround started (also after a crash in an earlier run).
         // Only if the virtual device is still the default: a device the user picked meanwhile stays.
-        if (_profiles.Settings.SurroundRestoreDeviceId is { } restore)
+        // If the saved device is gone (buds in the case), switch to another real output and keep the id, so the
+        // PC never stays on the silent virtual cable and the saved device still comes back later.
+        var settings = _profiles.Settings;
+        if (settings.SurroundRestoreDeviceId is { } restore)
         {
-            var virtualDev = VirtualSurroundDevice.Find(DeviceName);
-            if (virtualDev is null || DefaultDevice.Get() == virtualDev.Id) DefaultDevice.Set(restore);
-            _profiles.EditSettings(s => s with { SurroundRestoreDeviceId = null });
+            var virtualId = VirtualSurroundDevice.Find(DeviceName)?.Id;
+            var r = BudTune.Audio.Surround.SurroundRestore.Run(restore, DefaultDevice.Get(), virtualId, settings.SurroundFallbackDeviceId,
+                DefaultDevice.SetAndCheck, () => DefaultDevice.FirstActiveRender(virtualId, restore));
+            if (!r.KeepRestoreId || r.Fallback != settings.SurroundFallbackDeviceId)
+                _profiles.EditSettings(s => s with
+                {
+                    SurroundRestoreDeviceId = r.KeepRestoreId ? restore : null,
+                    SurroundFallbackDeviceId = r.KeepRestoreId ? r.Fallback : null,
+                });
         }
         if (hadRelay) Changed?.Invoke();
     }

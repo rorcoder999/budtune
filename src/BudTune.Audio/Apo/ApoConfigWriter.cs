@@ -34,6 +34,7 @@ public sealed class ApoConfigWriter(string deviceMatch, string assetsDir, string
     public string Write(SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correctionCurve, SurroundTarget? surround = null,
         EarCurves? ears = null)
     {
+        p = ProfileLimits.Sanitize(p); // files can hold values the UI never allows
         var sb = new StringBuilder(Header).Append($"Device: {DeviceMatch}\n");
         if (!p.Bypass) WriteChain(sb, p, correctionCurve, ears, VstDir, ImpulsesDir);
         if (surround is not null)
@@ -55,7 +56,13 @@ public sealed class ApoConfigWriter(string deviceMatch, string assetsDir, string
         // The ear curves are per channel, so they are not part of AutoPreamp's combined curve: their largest boost
         // is taken off on top (conservative).
         var earBoost = ears is null ? 0 : Math.Max(0, ears.MaxBoostDb);
-        var preamp = p.AutoPreamp ? AutoPreamp.Compute(gainBands, useCorrection ? correction : null) - earBoost : p.ManualPreampDb;
+        // Widening above 1 raises side content by up to 20·log10(width).
+        var widthBoost = p.Widening.Enabled && p.Widening.Width > 1 ? 20 * Math.Log10(p.Widening.Width) : 0;
+        var auto = AutoPreamp.Compute(gainBands, useCorrection ? correction : null) - earBoost - widthBoost;
+        // Manual preamp is the owner's choice while the limiter is there to catch overs; without it (plugin not
+        // installed or switched off), the preamp never leaves less headroom than auto would.
+        var limiterWritten = (p.Dynamics.LimiterEnabled || AnyBoost(p, correction, ears)) && VstChain.IsInstalled(vstDir, VstChain.LimiterPlugin);
+        var preamp = p.AutoPreamp ? auto : limiterWritten ? p.ManualPreampDb : Math.Min(p.ManualPreampDb, auto);
         if (preamp != 0) sb.Append(ApoSections.Preamp(preamp));
 
         foreach (var b in bands) sb.Append(ApoSections.Filter(b));
