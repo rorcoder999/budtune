@@ -39,6 +39,12 @@ public partial class MainWindow : Window
         Nav.Children.OfType<RadioButton>().First(r => (string)r.Tag == start).IsChecked = true;
     }
 
+    /// <summary>Opens a page by its nav tag.</summary>
+    public void ShowPage(string tag)
+    {
+        if (Nav.Children.OfType<RadioButton>().FirstOrDefault(r => (string)r.Tag == tag) is { } r) r.IsChecked = true;
+    }
+
     /// <summary>Registers a page factory (later tasks add Buds, Spatial, Enhance, Profiles, Calibration).</summary>
     public static readonly Dictionary<string, Func<AppServices, FrameworkElement>> ExtraPages = new();
 

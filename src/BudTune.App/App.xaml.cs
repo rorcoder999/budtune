@@ -24,6 +24,11 @@ public partial class App : Application
             Shutdown(ElevatedTasks.GrantFolderModify(dir, user));
             return;
         }
+        if (e.Args is ["--hfp", var hfp and ("on" or "off")])
+        {
+            Shutdown(ElevatedTasks.SetHandsFree(hfp == "on"));
+            return;
+        }
 
         _instance = new Mutex(initiallyOwned: true, InstanceName, out var first);
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, InstanceName + ".Show");

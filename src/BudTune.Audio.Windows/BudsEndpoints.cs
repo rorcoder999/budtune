@@ -50,6 +50,42 @@ public sealed class BudsEndpoints : IDisposable
         catch (System.Runtime.InteropServices.COMException) { return null; }
     }
 
+    /// <summary>
+    /// Whether an app is recording from the buds' microphone right now (an active capture session on a buds
+    /// capture endpoint), which is what makes Windows switch them to the hands-free profile.
+    /// </summary>
+    public bool MicrophoneInUse()
+    {
+        try
+        {
+            foreach (var d in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active))
+            {
+                using (d)
+                {
+                    if (!d.FriendlyName.Contains(NameMatch, StringComparison.OrdinalIgnoreCase)) continue;
+                    var sessions = d.AudioSessionManager.Sessions;
+                    for (var i = 0; i < sessions.Count; i++)
+                        if (sessions[i].State == NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive) return true;
+                }
+            }
+        }
+        catch (System.Runtime.InteropServices.COMException) { /* endpoint went away mid-check */ }
+        return false;
+    }
+
+    /// <summary>Shared-mode sample rate of an endpoint (what Windows mixes at before the Bluetooth encoder), or null.</summary>
+    public int? MixSampleRate(string? id)
+    {
+        if (id is null) return null;
+        try
+        {
+            using var d = _enumerator.GetDevice(id);
+            using var client = d.AudioClient;
+            return client.MixFormat.SampleRate;
+        }
+        catch (System.Runtime.InteropServices.COMException) { return null; }
+    }
+
     public void Dispose()
     {
         _enumerator.UnregisterEndpointNotificationCallback(_notifier);

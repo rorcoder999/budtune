@@ -18,6 +18,7 @@ public partial class SetupView : UserControl, IDisposable
         _s = services;
         _s.StatusChanged += Refresh;
         _s.Surround.Changed += Refresh;
+        _s.HandsFree.ActiveChanged += Refresh;
         SurroundDeviceName.Text = _s.Surround.DeviceName;
         Refresh();
     }
@@ -26,6 +27,19 @@ public partial class SetupView : UserControl, IDisposable
     {
         _s.StatusChanged -= Refresh;
         _s.Surround.Changed -= Refresh;
+        _s.HandsFree.ActiveChanged -= Refresh;
+    }
+
+    private async void OnMusicOnly(object sender, RoutedEventArgs e)
+    {
+        var on = MusicOnly.IsChecked == true;
+        MusicOnly.IsEnabled = false;
+        var r = await _s.SetMusicOnlyAsync(on);
+        MusicOnly.IsEnabled = true;
+        if (r != 0)
+            MessageBox.Show(r == 2 ? "The buds are not paired with this PC." : "Windows did not change the setting (the prompt was declined or it failed).",
+                "BudTune");
+        Refresh();
     }
 
     private void OnVbCable(object sender, RoutedEventArgs e) => Process.Start(new ProcessStartInfo(VbCablePage) { UseShellExecute = true });
@@ -60,6 +74,21 @@ public partial class SetupView : UserControl, IDisposable
             _ when _s.Apo.GetState(virt.Id) != ApoState.Ready => ($"Found “{virt.Name}” (7.1), but Equalizer APO is not enabled on it", (System.Windows.Media.Brush)FindResource("Warn")),
             _ => ($"✔ “{virt.Name}” ready (7.1, Equalizer APO on)", (System.Windows.Media.Brush)FindResource("Accent")),
         };
+        CodecLine.Text = budsConnected ? CodecProbe.Describe(_s.Registry, _s.Endpoints.MixSampleRate(_s.Devices.StereoId)) : "buds not connected";
+        var musicOnly = HandsFreeGuard.MusicOnly;
+        MusicOnly.IsChecked = musicOnly == true;
+        MusicOnly.IsEnabled = musicOnly is not null;
+        if (_s.HandsFree.HandsFreeActive)
+        {
+            var apps = _s.HandsFree.AppsUsingMicrophone();
+            MicStatus.Text = "⚠ Call quality right now: " + (apps.Count > 0 ? string.Join(", ", apps) : "an app") + " is using the buds' microphone.";
+            MicStatus.Foreground = (System.Windows.Media.Brush)FindResource("Warn");
+        }
+        else
+        {
+            MicStatus.Text = musicOnly == true ? "Music quality (stereo); call profile off." : "Music quality (stereo).";
+            MicStatus.Foreground = (System.Windows.Media.Brush)FindResource("Muted");
+        }
         BudsStatus.Text = budsConnected ? "Connected (music mode)" + (_s.Devices.HandsFreeId is not null ? " · call mode available" : "")
                                         : "Not connected to this PC";
     });

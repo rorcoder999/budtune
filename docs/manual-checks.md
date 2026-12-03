@@ -77,3 +77,12 @@ Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in it
 | E1 | Full test | Wear both buds in a quiet room, run the whole test (≈ 4 min) | 20 steps, left then right; results table shows offsets within ±6 dB; tones never loud | pending |
 | E2 | Applied per ear | With APO installed: tick "Use my ear calibration", open budtune.txt | `Channel: L` + GraphicEQ, `Channel: R` + GraphicEQ, `Channel: all`; preamp lowered by the largest boost | pending |
 | E3 | By ear | A/B "Use my ear calibration" on a familiar track | Balance between ears and treble feel more even; never harsh | pending |
+
+## Codec and hands-free guard
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| H0 | Setup card | Open Setup, scroll to Best quality | "Bluetooth codec: unknown (AAC expected) · 48 kHz", "Music quality (stereo).", music-only box enabled (buds found by the Bluetooth API) | pass 2026-12-04 |
+| H1 | Toast names the app | Open Windows Voice Recorder and start recording with the buds as microphone | Within ~2 s a tray notification "Music switched to call quality because WindowsSoundRecorder is using the buds' microphone"; clicking it opens Setup, which shows the warning line | pending (no buds microphone endpoint was present on 2026-12-04) |
+| H2 | Music-only on | Tick Music-only mode (accept the Windows prompt if one appears), play music, start Voice Recorder | Music stays stereo; the recorder uses the PC microphone; no toast | pending |
+| H3 | Music-only off | Untick it | Call mode comes back ("call mode available" on the Buds card, the buds' microphone usable) | pending |

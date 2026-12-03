@@ -50,6 +50,14 @@ public sealed class TrayController : IDisposable
         _services.Profiles.Changed += RebuildProfiles;
         RebuildProfiles();
         _icon.ForceCreate(enablesEfficiencyMode: false);
+
+        _services.HandsFree.HandsFreeStarted += apps => _icon.Dispatcher.Invoke(() =>
+        {
+            var who = apps.Count > 0 ? string.Join(", ", apps) : "an app";
+            _icon.ShowNotification("Music switched to call quality",
+                $"Music switched to call quality because {who} is using the buds' microphone. Click for music-only mode.");
+        });
+        _icon.TrayBalloonTipClicked += (_, _) => ShowWindow("Setup");
     }
 
     private void RebuildProfiles()
@@ -65,7 +73,7 @@ public sealed class TrayController : IDisposable
         _icon.ToolTipText = $"BudTune · {_services.Profiles.Active}";
     }
 
-    public void ShowWindow()
+    public void ShowWindow(string? page = null)
     {
         if (_window is null)
         {
@@ -75,6 +83,7 @@ public sealed class TrayController : IDisposable
         }
         if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
         _window.Activate();
+        if (page is not null) _window.ShowPage(page);
     }
 
     private void ToggleWindow()

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using BudTune.Audio.Windows;
 
 namespace BudTune.App.Services;
 
@@ -19,4 +20,7 @@ public static class ElevatedTasks
         p.WaitForExit();
         return p.ExitCode;
     }
+
+    /// <summary>Turns the buds' Hands-Free service on or off on this PC. Returns the Win32 result (0 = done).</summary>
+    public static int SetHandsFree(bool on) => BluetoothServices.SetEnabled(BudsEndpoints.NameMatch, BluetoothServices.HandsFree, on);
 }

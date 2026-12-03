@@ -53,8 +53,17 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="Best quality" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                        <TextBlock Text="Bluetooth codec:" Foreground="{StaticResource Muted}" Margin="0,0,6,0" />
+                        <TextBlock x:Name="CodecLine" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <TextBlock x:Name="MicStatus" Margin="0,0,0,8" TextWrapping="Wrap" />
+                    <CheckBox x:Name="MusicOnly" Content="Music-only mode (turn off the buds' call profile on this PC)"
+                              Click="OnMusicOnly" Margin="0,0,0,4" />
+                    <TextBlock Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="24,0,0,10"
+                               Text="Keeps the buds in stereo music quality even when an app opens a microphone. Calls then use the PC's own microphone. Untick to get call mode back. Windows may ask for permission once." />
                     <TextBlock Style="{StaticResource Note}">
-                        The Buds Air 5 support the SBC and AAC Bluetooth codecs; Windows uses AAC, the best they have.
+                        The Buds Air 5 support the SBC and AAC Bluetooth codecs, and Windows 11 normally picks AAC, the better one. Windows does not report which one is in use, so BudTune shows “unknown” rather than guess (it shows SBC when AAC has been turned off in Windows).
                         <LineBreak /><LineBreak />
                         Apple Music and other players: if a player offers an "exclusive mode" output option, leave it off.
                         Exclusive mode skips Equalizer APO, so none of BudTune's effects would apply.
