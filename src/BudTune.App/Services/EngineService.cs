@@ -1,4 +1,5 @@
 using BudTune.Audio.Apo;
+using BudTune.Audio.Calibration;
 using BudTune.Audio.Model;
 using BudTune.Audio.Surround;
 using BudTune.Audio.Windows;
@@ -12,6 +13,8 @@ public sealed class EngineService : IDisposable
 {
     private readonly ApoInstallation _apo;
     private readonly Func<SoundProfile, IReadOnlyList<(double Hz, double Db)>?> _correction;
+    private readonly Func<EarCurves?> _ears;
+    private volatile SoundProfile? _testOverride; // ear calibration test: written instead of the profile, never saved
     private readonly Throttle<SoundProfile> _throttle;
     private string _deviceMatch = BudsEndpoints.NameMatch;
     private string? _pluginsFor, _pluginsDir, _impulsesDir; // mirrored once per APO config folder (see PluginMirror)
@@ -27,10 +30,12 @@ public sealed class EngineService : IDisposable
     /// <summary>Raised (on a worker thread) after each successful write.</summary>
     public event Action? Written;
 
-    public EngineService(ApoInstallation apo, Func<SoundProfile, IReadOnlyList<(double Hz, double Db)>?> correction)
+    public EngineService(ApoInstallation apo, Func<SoundProfile, IReadOnlyList<(double Hz, double Db)>?> correction,
+        Func<EarCurves?>? ears = null)
     {
         _apo = apo;
         _correction = correction;
+        _ears = ears ?? (() => null);
         _throttle = new Throttle<SoundProfile>(Write, TimeSpan.FromMilliseconds(100), e => WriteFailed?.Invoke(e));
     }
 
@@ -54,10 +59,30 @@ public sealed class EngineService : IDisposable
     /// <summary>Rewrites the config for the current profile (after APO install, device change or correction change).</summary>
     public void Reapply() => _throttle.Submit(Current);
 
+    /// <summary>
+    /// Ear calibration test mode: only the buds correction stays (so the buds' own response is not measured as
+    /// hearing), every effect and the ear calibration itself are off. The profile is not changed or saved;
+    /// disposing the result restores normal processing.
+    /// </summary>
+    public IDisposable BeginCalibrationTest()
+    {
+        var p = Current;
+        _testOverride = SoundProfile.Default(p.Name) with { Correction = p.Correction, AutoPreamp = true, Bands = [],
+            Dynamics = new DynamicsSettings(false, 0, LimiterEnabled: false) };
+        Reapply();
+        return new Restore(() => { _testOverride = null; Reapply(); });
+    }
+
+    private sealed class Restore(Action undo) : IDisposable
+    {
+        private int _done;
+        public void Dispose() { if (Interlocked.Exchange(ref _done, 1) == 0) undo(); }
+    }
+
     /// <summary>The correction curve a profile gets (null when correction is off or unavailable).</summary>
     public IReadOnlyList<(double Hz, double Db)>? CorrectionFor(SoundProfile p) => _correction(p);
 
-    private void Write(SoundProfile p)
+    private void Write(SoundProfile profile)
     {
         var dir = _apo.ConfigDir;
         if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
@@ -68,7 +93,9 @@ public sealed class EngineService : IDisposable
             _pluginsFor = dir;
         }
         var writer = new ApoConfigWriter(_deviceMatch, AppPaths.AssetsDir, _pluginsDir, _impulsesDir);
-        new ApoConfigFile(dir).Apply(writer.Write(p, _correction(p), SurroundTargetFor(dir)));
+        var p = _testOverride ?? profile;
+        var ears = _testOverride is null ? _ears() : null; // the test measures the ears without their own calibration
+        new ApoConfigFile(dir).Apply(writer.Write(p, _correction(p), SurroundTargetFor(dir), ears));
         Written?.Invoke();
     }
 

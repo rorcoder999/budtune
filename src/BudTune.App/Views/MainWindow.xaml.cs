@@ -22,6 +22,7 @@ public partial class MainWindow : Window
             ["Profiles"] = () => new ProfilesView(_s),
             ["Enhance"] = () => new EnhanceView(_s),
             ["Spatial"] = () => new SpatialView(_s),
+            ["Calibration"] = () => new CalibrationView(_s),
         };
         _s.Engine.ProfileChanged += OnProfile;
         _s.StatusChanged += OnStatus;

@@ -1,4 +1,5 @@
 using System.Text;
+using BudTune.Audio.Calibration;
 using BudTune.Audio.Dsp;
 using BudTune.Audio.Model;
 using BudTune.Audio.Surround;
@@ -29,10 +30,12 @@ public sealed class ApoConfigWriter(string deviceMatch, string assetsDir, string
     /// The virtual 7.1 device while the surround relay runs (null otherwise). It gets its own Device block: the HRIR
     /// mix-down, or a plain fold-down when bypassed or no HRIR set is chosen, so 7.1 content is never lost.
     /// </param>
-    public string Write(SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correctionCurve, SurroundTarget? surround = null)
+    /// <param name="ears">The personal ear calibration (per channel), or null.</param>
+    public string Write(SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correctionCurve, SurroundTarget? surround = null,
+        EarCurves? ears = null)
     {
         var sb = new StringBuilder(Header).Append($"Device: {DeviceMatch}\n");
-        if (!p.Bypass) WriteChain(sb, p, correctionCurve, VstDir, ImpulsesDir);
+        if (!p.Bypass) WriteChain(sb, p, correctionCurve, ears, VstDir, ImpulsesDir);
         if (surround is not null)
         {
             sb.Append($"Device: {surround.DeviceMatch}\n");
@@ -41,18 +44,26 @@ public sealed class ApoConfigWriter(string deviceMatch, string assetsDir, string
         return sb.Append("Device: all\n").ToString();
     }
 
-    private static void WriteChain(StringBuilder sb, SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correction, string vstDir, string impulsesDir)
+    private static void WriteChain(StringBuilder sb, SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correction, EarCurves? ears,
+        string vstDir, string impulsesDir)
     {
         var bands = p.Bands.Where(b => b.Enabled).ToList();
         var gainBands = new List<EqBand>(bands);
         if (p.Bass.ShelfEnabled) gainBands.Add(ApoSections.BassShelf(p.Bass));
         var useCorrection = p.Correction.Enabled && correction is { Count: > 0 };
 
-        var preamp = p.AutoPreamp ? AutoPreamp.Compute(gainBands, useCorrection ? correction : null) : p.ManualPreampDb;
+        // The ear curves are per channel, so they are not part of AutoPreamp's combined curve: their largest boost
+        // is taken off on top (conservative).
+        var earBoost = ears is null ? 0 : Math.Max(0, ears.MaxBoostDb);
+        var preamp = p.AutoPreamp ? AutoPreamp.Compute(gainBands, useCorrection ? correction : null) - earBoost : p.ManualPreampDb;
         if (preamp != 0) sb.Append(ApoSections.Preamp(preamp));
 
         foreach (var b in bands) sb.Append(ApoSections.Filter(b));
         if (useCorrection) sb.Append(ApoSections.GraphicEq(correction!));
+        if (ears is not null)
+            sb.Append("Channel: L\n").Append(ApoSections.GraphicEq(ears.Left))
+              .Append("Channel: R\n").Append(ApoSections.GraphicEq(ears.Right))
+              .Append("Channel: all\n");
         if (p.Bass.ShelfEnabled) sb.Append(ApoSections.Filter(ApoSections.BassShelf(p.Bass)));
         if (p.Loudness.Enabled) sb.Append(ApoSections.Loudness(p.Loudness));
         foreach (var line in VstChain.Effects(p.Bass, p.Clarity, p.Dynamics, vstDir)) sb.Append(line).Append('\n');
@@ -60,16 +71,17 @@ public sealed class ApoConfigWriter(string deviceMatch, string assetsDir, string
         if (p.Crossfeed.Enabled) sb.Append(ApoSections.Crossfeed(p.Crossfeed));
         if (p.BalanceDb != 0) sb.Append(ApoSections.Balance(p.BalanceDb));
 
-        foreach (var line in VstChain.Limiter(p.Dynamics, vstDir, AnyBoost(p, correction))) sb.Append(line).Append('\n');
+        foreach (var line in VstChain.Limiter(p.Dynamics, vstDir, AnyBoost(p, correction, ears))) sb.Append(line).Append('\n');
     }
 
     /// <summary>
     /// Whether anything in the chain can raise the level: a positive EQ band or bass shelf, a positive correction
     /// point, psychoacoustic bass, clarity, loudness or widening beyond 1. Any boost forces the limiter on (hearing and clipping safety).
     /// </summary>
-    public static bool AnyBoost(SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correction)
+    public static bool AnyBoost(SoundProfile p, IReadOnlyList<(double Hz, double Db)>? correction, EarCurves? ears = null)
     {
         if (p.Bypass) return false;
+        if (ears is not null && ears.MaxBoostDb > 0) return true;
         var bands = p.Bands.Where(b => b.Enabled).ToList();
         if (p.Bass.ShelfEnabled) bands.Add(ApoSections.BassShelf(p.Bass));
         return bands.Any(b => b.Type.HasGain() && b.GainDb > 0)

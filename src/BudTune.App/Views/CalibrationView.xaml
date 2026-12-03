@@ -1,0 +1,74 @@
+<UserControl x:Class="BudTune.App.Views.CalibrationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:BudTune.App.ViewModels"
+             Focusable="True">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="Vis" />
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+            <TextBlock Text="Ear calibration" Style="{StaticResource H1}" />
+
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Hearing test" Style="{StaticResource H2}" Margin="0,0,0,6" />
+                    <TextBlock Style="{StaticResource Note}" TextWrapping="Wrap">
+                        BudTune plays quiet tones in one ear at a time, getting slowly louder. Press Space (or the button) the
+                        moment you hear each one. From your answers it makes a gentle correction for each ear (at most ±6 dB).
+                        <LineBreak /><LineBreak />
+                        Sit somewhere quiet, wear both buds, set the volume to where you usually listen, and turn noise cancelling on.
+                        The test takes about 4 minutes. Tones never go above −20 dBFS.
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="Start test" Style="{StaticResource Primary}" Click="OnStart" IsEnabled="{Binding CanStart}" />
+                        <Button Content="Cancel" Click="OnCancel" Visibility="{Binding Testing, Converter={StaticResource Vis}}" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding Testing, Converter={StaticResource Vis}}" Margin="0,14,0,0">
+                        <TextBlock Text="{Binding ProgressText}" Foreground="{StaticResource Muted}" />
+                        <ProgressBar Minimum="0" Maximum="{x:Static vm:CalibrationViewModel.Steps}" Value="{Binding Progress, Mode=OneWay}" Height="6" Margin="0,6,0,12"
+                                     Foreground="{StaticResource Accent}" Background="#FF12161A" BorderThickness="0" />
+                        <TextBlock Text="{Binding Instruction}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <Button Content="I hear it  (Space)" Click="OnHeard" Style="{StaticResource Primary}" Padding="28,14" FontSize="15"
+                                HorizontalAlignment="Left" Focusable="False" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Message}" Foreground="{StaticResource Warn}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Visibility="{Binding HasResults, Converter={StaticResource Vis}}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="Remove calibration" Click="OnClear" />
+                        <CheckBox Content="Use my ear calibration" IsChecked="{Binding UseCalibration}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8"
+                               Text="Applied to each ear separately, on top of the buds correction. Saved for the buds' current EQ preset and noise mode." />
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" /><ColumnDefinition Width="120" /><ColumnDefinition Width="120" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Frequency" Foreground="{StaticResource Muted}" />
+                        <TextBlock Grid.Column="1" Text="Left ear" Foreground="{StaticResource Muted}" />
+                        <TextBlock Grid.Column="2" Text="Right ear" Foreground="{StaticResource Muted}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Results}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:CalibrationRow}">
+                                <Grid Margin="0,3,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="120" /><ColumnDefinition Width="120" /><ColumnDefinition Width="120" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Frequency}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Left}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Right}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -10,7 +10,8 @@ public sealed record AppSettings(
     IReadOnlyList<AppRule> Rules,
     IReadOnlyDictionary<string, string> Hotkeys,
     string SurroundDeviceName = BudTune.Audio.Windows.VirtualSurroundDevice.DefaultNameMatch,
-    string? SurroundRestoreDeviceId = null)
+    string? SurroundRestoreDeviceId = null,
+    bool EarCalibrationOn = true)
 {
     public static AppSettings Default { get; } = new("Music", AutoSwitch: true, [], HotkeyService.DefaultBindings);
 }

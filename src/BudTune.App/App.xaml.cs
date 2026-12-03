@@ -34,6 +34,17 @@ public partial class App : Application
             return;
         }
 
+        // A UI error is written to %APPDATA%\BudTune\error.log and shown; the app keeps running (the sound engine
+        // config on disk is unaffected).
+        DispatcherUnhandledException += (_, ex) =>
+        {
+            try { File.AppendAllText(Path.Combine(AppPaths.DataDir, "error.log"), $"{DateTime.Now:O}\n{ex.Exception}\n\n"); }
+            catch (IOException) { /* nothing more to do */ }
+            MessageBox.Show("Something went wrong: " + ex.Exception.Message + "\n\nDetails are in %APPDATA%\\BudTune\\error.log.",
+                "BudTune", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ex.Handled = true;
+        };
+
         Services = new AppServices();
         _tray = new TrayController(Services);
         new Thread(() =>

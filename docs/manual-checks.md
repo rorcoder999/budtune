@@ -68,3 +68,12 @@ Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in it
 | SU3 | Off restores | Turn surround off (and separately: quit BudTune while on) | The previous default output comes back; CABLE Input is no longer default | pending |
 | SU4 | Crash recovery | End BudTune in Task Manager while surround is on, start it again with surround off in the profile | Previous default output restored at start | pending |
 | SU5 | Bypass while on | Ctrl+Alt+B during a film with dialogue | Plain stereo fold-down: dialogue (centre) still audible | pending |
+
+## Ear calibration
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| E0 | Start and cancel | Scripted: Start test, cancel after 2.5 s | Progress "Left ear · 125 Hz · 1 of 20"; "Test cancelled; nothing was changed"; calibration.json untouched | pass 2026-12-04 |
+| E1 | Full test | Wear both buds in a quiet room, run the whole test (≈ 4 min) | 20 steps, left then right; results table shows offsets within ±6 dB; tones never loud | pending |
+| E2 | Applied per ear | With APO installed: tick "Use my ear calibration", open budtune.txt | `Channel: L` + GraphicEQ, `Channel: R` + GraphicEQ, `Channel: all`; preamp lowered by the largest boost | pending |
+| E3 | By ear | A/B "Use my ear calibration" on a familiar track | Balance between ears and treble feel more even; never harsh | pending |

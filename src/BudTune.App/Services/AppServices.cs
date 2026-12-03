@@ -18,6 +18,9 @@ public sealed class AppServices : IDisposable
     /// <summary>Virtual 7.1: relay, default device, virtual device block.</summary>
     public SurroundController Surround { get; }
 
+    /// <summary>Per-state correction offsets and the personal ear calibration (calibration.json).</summary>
+    public StateOffsets Offsets { get; }
+
     /// <summary>Buds correction (null when the bundled assets could not be read).</summary>
     public CorrectionProvider? Correction { get; }
 
@@ -34,12 +37,18 @@ public sealed class AppServices : IDisposable
     public AppServices()
     {
         Apo = new ApoInstallation(Registry);
-        try { Correction = CorrectionProvider.LoadAssets(AppPaths.AssetsDir, StateOffsets.Load(CalibrationPath)); }
+        try { Offsets = StateOffsets.Load(CalibrationPath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            Offsets = new StateOffsets(); // unreadable calibration: start clean (the file is overwritten on the next save)
+        }
+        try { Correction = CorrectionProvider.LoadAssets(AppPaths.AssetsDir, Offsets); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
         {
             Correction = null; // the app still works; the correction panel says it is unavailable
         }
-        Engine = new EngineService(Apo, p => Correction?.For(p, BudState.EqPreset, BudState.Noise));
+        Engine = new EngineService(Apo, p => Correction?.For(p, BudState.EqPreset, BudState.Noise),
+            () => Profiles?.Settings.EarCalibrationOn == true ? Offsets.EarsFor(BudState.EqPreset, BudState.Noise) : null);
         Engine.WriteFailed += e => { LastWriteError = e.Message; StatusChanged?.Invoke(); };
         Engine.Written += () => { if (LastWriteError is null) return; LastWriteError = null; StatusChanged?.Invoke(); };
         Endpoints.Changed += RefreshDevices;
