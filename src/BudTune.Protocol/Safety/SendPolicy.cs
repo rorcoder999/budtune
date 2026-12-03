@@ -11,8 +11,8 @@ namespace BudTune.Protocol.Safety;
 /// </summary>
 public static class SendPolicy
 {
-    /// <summary>The MiscConfig keys realme Link reads (one request lists exactly these).</summary>
-    private static readonly HashSet<byte> MiscReadKeys = [0x07, 0x06, 0x04, 0x05, 0x0b, 0x08, 0x11, 0x13, 0x18, 0x09, 0x1a, 0x0c, 0x1d, 0x1b, 0x36, 0x26];
+    /// <summary>The four MiscConfig reads realme Link sent, exactly (no subsets).</summary>
+    private static readonly byte[][] MiscReads = [MiscToggles.RealmeLinkRead, [0x01, 0x06], [0x01, 0x1b], [0x01, 0x26]];
 
     private static readonly Dictionary<ushort, Func<byte[], bool>> Rules = new()
     {
@@ -24,7 +24,7 @@ public static class SendPolicy
         [(ushort)CommandCode.BassLevelReq] = p => p.Length == 0,
         [(ushort)CommandCode.AncConfigReq] = p => p.Length == 2 && p[0] is 0x01 or 0x02 && p[1] == 0x01,
         [(ushort)CommandCode.TouchConfigReq] = p => Touch.IsRequest(p),
-        [(ushort)CommandCode.MiscConfigReq] = p => p.Length >= 2 && p[0] == p.Length - 1 && p.Skip(1).All(MiscReadKeys.Contains),
+        [(ushort)CommandCode.MiscConfigReq] = p => MiscReads.Any(r => r.AsSpan().SequenceEqual(p)),
         // writes
         [(ushort)CommandCode.AncConfigSet] = p => p.Length == 3 && p[0] == 0x01 && p[1] == 0x01 && NoiseControl.WireValues.Contains(p[2]),
         [(ushort)CommandCode.MiscConfigSet] = p => p.Length == 2 && Enum.IsDefined((MiscToggle)p[0]) && p[1] <= 1,

@@ -13,7 +13,10 @@ public sealed class FakeTransport : IBudTransport
     public bool Disposed { get; private set; }
 
     public void Push(byte[] bytes) => _inbound.Writer.TryWrite(bytes);
-    public void Drop() => _inbound.Writer.TryComplete(new IOException("link lost"));
+    public void Drop() => Drop(new IOException("link lost"));
+
+    /// <summary>Ends the inbound stream with any exception (WinRT sockets fail with plain COM-style exceptions).</summary>
+    public void Drop(Exception error) => _inbound.Writer.TryComplete(error);
 
     public Task SendAsync(ReadOnlyMemory<byte> data, CancellationToken ct)
     {

@@ -6,7 +6,14 @@ using BudTune.Protocol.Messages;
 namespace BudTune.Protocol.Features;
 
 /// <summary>A custom EQ stored on the buds: id (4 and up), name, and the six bands with gains in dB.</summary>
-public sealed record CustomEq(int Id, string Name, IReadOnlyList<(int Hz, int GainDb)> Bands);
+public sealed record CustomEq(int Id, string Name, IReadOnlyList<(int Hz, int GainDb)> Bands)
+{
+    /// <summary>
+    /// The name exactly as the buds stored it (the phone may store non-ASCII text). When set, applying the EQ sends
+    /// these bytes back unchanged, so BudTune never renames an EQ.
+    /// </summary>
+    public byte[]? NameBytes { get; init; }
+}
 
 /// <summary>
 /// The buds' own EQ (docs/protocol.md §2.2): four presets by id, and custom EQs applied with their full band data.
@@ -73,9 +80,19 @@ public static class OnboardEq
     {
         if (eq.Id is < FirstCustomId or > LastCustomId)
             throw new ArgumentOutOfRangeException(nameof(eq), eq.Id, $"custom EQ ids are {FirstCustomId}–{LastCustomId}");
-        var name = Encoding.ASCII.GetBytes(eq.Name);
-        if (name.Length is 0 or > MaxNameLength || eq.Name.Any(c => c is < ' ' or > '~'))
-            throw new ArgumentOutOfRangeException(nameof(eq), eq.Name, "name must be 1–32 printable ASCII characters");
+        byte[] name;
+        if (eq.NameBytes is { } raw)
+        {
+            if (raw.Length is 0 or > MaxNameLength || raw.Any(b => b is < 0x20 or 0x7F))
+                throw new ArgumentOutOfRangeException(nameof(eq), eq.Name, "name must be 1–32 bytes without control characters");
+            name = raw;
+        }
+        else
+        {
+            name = Encoding.ASCII.GetBytes(eq.Name);
+            if (name.Length is 0 or > MaxNameLength || eq.Name.Any(c => c is < ' ' or > '~'))
+                throw new ArgumentOutOfRangeException(nameof(eq), eq.Name, "name must be 1–32 printable ASCII characters");
+        }
         if (eq.Bands.Count != Bands.Count || eq.Bands.Select(b => b.Hz).Where((hz, i) => hz != Bands[i]).Any())
             throw new ArgumentOutOfRangeException(nameof(eq), "bands must be exactly 62, 250, 1k, 4k, 8k, 16k Hz");
         if (eq.Bands.Any(b => b.GainDb is < MinGainDb or > MaxGainDb))
@@ -110,14 +127,14 @@ public static class OnboardEq
         int id = p[pos + 2], nameLen = p[pos + 3];
         pos += 4;
         if (pos + nameLen + 1 > p.Length) return false;
-        var name = Encoding.ASCII.GetString(p.Slice(pos, nameLen));
+        var nameBytes = p.Slice(pos, nameLen).ToArray();
         pos += nameLen;
         int bandCount = p[pos++];
         if (pos + 3 * bandCount > p.Length) return false;
         var bands = new List<(int, int)>(bandCount);
         for (var b = 0; b < bandCount; b++, pos += 3)
             bands.Add((BinaryPrimitives.ReadUInt16LittleEndian(p[pos..]), (sbyte)p[pos + 2]));
-        eq = new CustomEq(id, name, bands);
+        eq = new CustomEq(id, Encoding.UTF8.GetString(nameBytes), bands) { NameBytes = nameBytes };
         end = pos;
         return true;
     }

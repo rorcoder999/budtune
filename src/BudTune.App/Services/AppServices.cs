@@ -76,6 +76,16 @@ public sealed class AppServices : IDisposable
         Buds.StateChanged += s => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => SetBudState(s.EqPreset, s.Noise));
         Profiles.BudSettingsRequested += b => _ = ApplyBudSettingsAsync(b);
         _ = Buds.StartAsync(CancellationToken.None);
+        _ = WatchBudsLinkAsync(address);
+    }
+
+    private BudsLinkWatcher? _budsLink;
+
+    /// <summary>Follows the buds' Bluetooth link so the control channel reconnects as soon as they are back.</summary>
+    private async Task WatchBudsLinkAsync(ulong address)
+    {
+        try { _budsLink = await BudsLinkWatcher.StartAsync(address, Buds.NotifyLink); }
+        catch (Exception) { /* without it the session still reconnects on its own backoff */ }
     }
 
     /// <summary>Applies a profile's buds part (noise mode, onboard EQ, game mode). Unreachable buds are skipped quietly.</summary>
@@ -84,7 +94,7 @@ public sealed class AppServices : IDisposable
         try
         {
             if (b.Noise is { } noise) await Buds.SendAsync(NoiseControl.Set(noise), CancellationToken.None);
-            if (b.EqPreset is { } eq && EqCommand(eq) is { } eqCmd) await Buds.SendAsync(eqCmd, CancellationToken.None);
+            if (b.EqPreset is { } eq) await Buds.SelectEqAsync(eq, CancellationToken.None);
             if (b.GameMode is { } game) await Buds.SendAsync(MiscToggles.Set(MiscToggle.GameMode, game), CancellationToken.None);
         }
         catch (Exception e) when (e is ArgumentOutOfRangeException or BudTune.Protocol.Safety.UnsafeCommandException)
@@ -92,12 +102,6 @@ public sealed class AppServices : IDisposable
             // a hand-edited profile with a value the buds do not offer: leave the buds as they are
         }
     }
-
-    /// <summary>The command that selects an onboard EQ: a preset by id, or a custom EQ with its stored bands.</summary>
-    public (ushort Code, byte[] Payload)? EqCommand(int id) =>
-        id <= OnboardEq.ClearBass ? OnboardEq.SetPreset(id)
-        : Buds.State.CustomEqs?.FirstOrDefault(c => c.Id == id) is { } custom ? OnboardEq.ApplyCustom(custom)
-        : null;
 
     /// <summary>
     /// Music-only mode (the buds' Hands-Free service off on this PC) on or off. Runs in this process first; when
@@ -135,7 +139,9 @@ public sealed class AppServices : IDisposable
 
     public void Dispose()
     {
-        Buds.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3));
+        try { Buds.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3)); }
+        catch (Exception) { /* the buds link failing at exit must not skip restoring the audio devices below */ }
+        _budsLink?.Dispose();
         HandsFree.Dispose();
         Surround.Dispose(); // restores the default device and drops the virtual block before the engine flushes
         Profiles.Dispose();

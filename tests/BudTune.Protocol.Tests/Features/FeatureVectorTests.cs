@@ -69,8 +69,8 @@ public class FeatureVectorTests
     [Fact]
     public void Encode_MiscRequest_MatchesCapturedVector()
     {
-        var cmd = MiscToggles.Request(MiscToggle.GameMode);
-        Assert.Equal("0106", Hex(cmd.Payload));
+        var cmd = MiscToggles.Request(); // realme Link's own 16-key read, byte for byte
+        Assert.Equal("10070604050b08111318091a0c1d1b3626", Hex(cmd.Payload).ToLowerInvariant());
         AssertCaptured(cmd);
     }
 
@@ -215,4 +215,31 @@ public class FeatureVectorTests
     [Fact]
     public void Parse_UnknownPush_IsNull() =>
         Assert.Null(BudPush.Parse(new BudTune.Protocol.Framing.OppoFrame(0, 0x0204, 0, FromHex("0203010302010304"))));
+
+    // "Café" stored by the phone as UTF-8: 43 61 66 c3 a9
+    private const string CafeList = "000101fa060405436166c3a9063e0000fa0000e80304a00f06401f06803e06";
+
+    [Fact]
+    public void ApplyCustom_SendsTheNameBytesTheBudsReported_Unchanged()
+    {
+        var eq = Assert.Single(OnboardEq.ParseCustom(FromHex(CafeList)));
+        Assert.Equal("Café", eq.Name);
+        var cmd = OnboardEq.ApplyCustom(eq);
+        Assert.Equal("02fa060405436166c3a9", Convert.ToHexString(cmd.Payload).ToLowerInvariant()[..20]);
+        BudTune.Protocol.Safety.SendPolicy.EnsureAllowed(cmd.Code, cmd.Payload);
+    }
+
+    [Fact]
+    public void ApplyCustom_NameBytesWithControlCharacter_IsRefused()
+    {
+        var eq = new CustomEq(4, "x", OnboardEq.Bands.Select(hz => (hz, 0)).ToList()) { NameBytes = [0x41, 0x0a] };
+        Assert.Throws<ArgumentOutOfRangeException>(() => OnboardEq.ApplyCustom(eq));
+    }
+
+    [Fact]
+    public void Parse_BassLevelReply_IsABassPush()
+    {
+        var push = BudPush.Parse(new BudTune.Protocol.Framing.OppoFrame(0, 0x8124, 0x17, FromHex("00fb05ff")));
+        Assert.Equal(-1, Assert.IsType<BassLevelPush>(push).Level);
+    }
 }

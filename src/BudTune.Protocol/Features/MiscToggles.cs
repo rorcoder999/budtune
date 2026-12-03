@@ -16,13 +16,13 @@ public enum MiscToggle : byte
 
 public static class MiscToggles
 {
-    public static (ushort Code, byte[] Payload) Request(params MiscToggle[] toggles)
-    {
-        if (toggles.Length == 0) throw new ArgumentException("ask for at least one toggle", nameof(toggles));
-        foreach (var t in toggles)
-            if (!Enum.IsDefined(t)) throw new ArgumentOutOfRangeException(nameof(toggles), t, "unknown toggle");
-        return ((ushort)CommandCode.MiscConfigReq, [(byte)toggles.Length, .. toggles.Select(t => (byte)t)]);
-    }
+    /// <summary>
+    /// realme Link's own MiscConfig read, byte for byte: a count and 16 keys. BudTune sends only this (and never a
+    /// subset), so every read it makes is one the buds have answered for realme Link (docs/protocol.md §2.1).
+    /// </summary>
+    public static readonly byte[] RealmeLinkRead = [0x10, 0x07, 0x06, 0x04, 0x05, 0x0b, 0x08, 0x11, 0x13, 0x18, 0x09, 0x1a, 0x0c, 0x1d, 0x1b, 0x36, 0x26];
+
+    public static (ushort Code, byte[] Payload) Request() => ((ushort)CommandCode.MiscConfigReq, RealmeLinkRead.ToArray());
 
     public static (ushort Code, byte[] Payload) Set(MiscToggle toggle, bool on) =>
         Enum.IsDefined(toggle)
@@ -30,8 +30,8 @@ public static class MiscToggles
             : throw new ArgumentOutOfRangeException(nameof(toggle), toggle, "unknown toggle");
 
     /// <summary>
-    /// MiscConfigRet: status, count, then (key, value) pairs. Keys the buds do not support come back as junk pairs
-    /// (§2.3), so only known keys with a 0/1 value are kept, first occurrence wins.
+    /// MiscConfigRet: status, count, then (key, value) pairs. The count is the requested one (16) but only 13 pairs
+    /// follow, then a few unrelated bytes (§2.3), so only known keys with a 0/1 value are kept, first occurrence wins.
     /// </summary>
     public static IReadOnlyDictionary<MiscToggle, bool> Parse(ReadOnlySpan<byte> payload)
     {

@@ -44,12 +44,15 @@ public sealed class BudClient : IAsyncDisposable
             {
                 for (var attempt = 0; attempt <= _retries; attempt++)
                 {
-                    await _transport.SendAsync(bytes, ct).ConfigureAwait(false);
+                    try { await _transport.SendAsync(bytes, ct).ConfigureAwait(false); }
+                    catch (Exception e) when (e is not (IOException or OperationCanceledException)) { throw new IOException("write failed", e); }
                     var done = await Task.WhenAny(tcs.Task, Task.Delay(_timeout, ct), _readLoop).ConfigureAwait(false);
                     if (done == tcs.Task) return await tcs.Task.ConfigureAwait(false);
                     if (done == _readLoop)
                     {
-                        await _readLoop.ConfigureAwait(false); // surfaces the link failure
+                        // any way the read loop ended (WinRT socket errors are not IOExceptions) is a lost link
+                        try { await _readLoop.ConfigureAwait(false); }
+                        catch (Exception e) { throw new IOException("link failed", e); }
                         throw new IOException("link closed");
                     }
                     ct.ThrowIfCancellationRequested();

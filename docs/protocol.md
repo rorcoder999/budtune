@@ -40,7 +40,7 @@ Payloads are hex bytes. "Range" is what realme Link's own controls offer; BudTun
 |---|---|---|---|---|
 | `0x0106` | BatteryReq | — | `count, (index, level\|charging<<7)…` | index 1 L, 2 R, 3 case. `03 01 5a 02 46 03 64` = L 90, R 70, case 100 |
 | `0x0105` | FirmwareReq | — | `09`, ASCII `part,type,value,…` | version `1.1.0.52`; type 1 = `111` |
-| `0x010D` | MiscConfigReq | `count, key…` | `count, (key, value)…` | toggles, see §2.3; keys not supported are left out of the reply |
+| `0x010D` | MiscConfigReq | `count, key…` | `count, (key, value)…` | toggles, see §2.3. realme Link's 16-key read gets a reply whose count byte says 16 but carries only 13 pairs, then 6 unrelated bytes; keys not supported are left out. BudTune sends only realme Link's exact reads (the 16-key one, `01 06`, `01 1b`, `01 26`) |
 | `0x010C` | AncConfigReq | `key, 01` | `key, len, value` | key `01` = noise mode (§2.2); key `02` → `0b` (*unknown*) |
 | `0x0108` | TouchConfigReq | `0e 01 03 04 05 06 0b 0c 08 0d 11 1f 1a 1b 00` (fixed) | `count, (side, 01, gesture, action)…` | see §2.2 Gestures |
 | `0x010F` | EqModeReq *(our name)* | — | `id` | current EQ: `00`–`03` preset, `04`/`05` custom (§2.2) |
@@ -99,6 +99,8 @@ are the range itself and stay `fb 05`. Bursts 45–48 (A27–A30): `fc`, `fb`, `
 - `fa 06` is the gain range, −6…+6 dB, and stays fixed. Bands are 62, 250, 1000, 4000, 8000, 16000 Hz.
 - `op 02`: **apply** that custom EQ (reply `id`). Selecting Custom1 (A23, bursts 35, 41, 42) and live slider
   moves in the editor (A19–A21, bursts 37–39: 62 Hz gain `fa`, `06`, `02`, `00`) are all `op 02`.
+  `op 02` also **stores** the bands sent: the next `0x8122` shows them. So BudTune reads `0x0122` right before
+  each apply and sends the buds' own bands and name bytes back unchanged, never a cached copy.
 - `op 01` with id `00`: create a new custom EQ; the buds answer with the id they assigned (`05`). Bursts 4, 36.
 - `op 03`: *unclear*, either save or delete. It was sent when "save" was tapped (A22, burst 40), and the new
   preset did not appear afterwards. Not offered by BudTune.
@@ -133,6 +135,7 @@ match no control in realme Link: *unknown*, never written.
 | `0x0204` | `03 04 01 level` | the level Smart ANC picked (`04` Mild, `10` Moderate) |
 | `0x0204` | `03 02 01 0b` | *unknown* (same as AncConfig key 02) |
 | `0x0204` | `05 00/01` | game mode changed |
+| `0x8124` | `00 fb 05 level` | the bass level, announced unasked right after every `0x0406`/`0x0418` ack (with the write's seq): Custom1 `+4`, Custom2 `0`, presets `ff`. `ff` with a preset may mean "not adjustable"; every captured `0x041B` write had a custom EQ active, so BudTune sets the level only then |
 | `0x050E` | `03 (01, minutes u32 LE) (02, minutes u32 LE) (03, …)` | total listening time per bud, about every 70 s. `74 35 00 00` = 13 684 min = 228 h 4 min, as the More page showed |
 
 ## 3. Feature map (spec §6.2)

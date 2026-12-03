@@ -27,6 +27,12 @@ public abstract record BudPush
             }
             return null;
         }
+        // The buds announce the bass level on their own after every EQ change (with the EQ write's seq).
+        if (frame.Code == (ushort)CommandCode.BassLevelRet)
+        {
+            try { return new BassLevelPush(BassLevel.Parse(p)); }
+            catch (ProtocolException) { return null; }
+        }
         if (frame.Code == (ushort)CommandCode.ListeningTime && p.Length >= 11 && p[1] == 0x01 && p[6] == 0x02)
             return new ListeningTimePush(BinaryPrimitives.ReadUInt32LittleEndian(p.AsSpan(2)), BinaryPrimitives.ReadUInt32LittleEndian(p.AsSpan(7)));
         return null;
@@ -38,6 +44,8 @@ public sealed record BatteryPush(BatteryReport Report) : BudPush;
 public sealed record NoiseModePush(NoiseMode Mode) : BudPush;
 
 public sealed record GameModePush(bool On) : BudPush;
+
+public sealed record BassLevelPush(int Level) : BudPush;
 
 /// <summary>Total listening time per bud, in minutes.</summary>
 public sealed record ListeningTimePush(uint LeftMinutes, uint RightMinutes) : BudPush;

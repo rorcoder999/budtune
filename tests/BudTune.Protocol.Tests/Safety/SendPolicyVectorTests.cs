@@ -76,12 +76,27 @@ public class SendPolicyVectorTests
         Assert.Throws<ArgumentOutOfRangeException>(() => NoiseControl.Set((NoiseMode)99));
     }
 
+    [Theory]
+    [InlineData("06040608091a1d")] // a subset BudTune used to send; realme Link never did
+    [InlineData("0104")]
+    [InlineData("021d1a")]
+    public void MiscRead_RealmeLinkNeverSent_IsRefused(string payload) =>
+        Assert.Throws<UnsafeCommandException>(() => SendPolicy.EnsureAllowed(0x010D, Convert.FromHexString(payload)));
+
+    [Theory]
+    [InlineData("10070604050b08111318091a0c1d1b3626")]
+    [InlineData("0106")]
+    [InlineData("011b")]
+    [InlineData("0126")]
+    public void MiscRead_RealmeLinksOwnRequests_AreAllowed(string payload) =>
+        SendPolicy.EnsureAllowed(0x010D, Convert.FromHexString(payload));
+
     [Fact]
     public void EveryEncoderOutput_PassesThePolicy()
     {
         var all = new List<(ushort Code, byte[] Payload)>
         {
-            NoiseControl.Request(), MiscToggles.Request(Enum.GetValues<MiscToggle>()), BassLevel.Request(),
+            NoiseControl.Request(), MiscToggles.Request(), BassLevel.Request(),
             OnboardEq.Request(), OnboardEq.RequestCustom(), Touch.Request(),
         };
         all.AddRange(Enum.GetValues<NoiseMode>().Select(NoiseControl.Set));

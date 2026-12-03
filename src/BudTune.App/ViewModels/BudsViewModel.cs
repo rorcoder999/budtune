@@ -162,13 +162,16 @@ public sealed class BudsViewModel : Observable, IDisposable
         set
         {
             if (value is null || value.Id == State.EqPreset) return;
-            if (_s.EqCommand(value.Id) is { } cmd) Send(cmd);
+            Send(ct => _s.Buds.SelectEqAsync(value.Id, ct));
         }
     }
 
     public bool? DynamicBass { get => Toggle(MiscToggle.DynamicBass); set => SetToggle(MiscToggle.DynamicBass, value); }
 
     public bool HasBassLevel => State.BassLevel is not null;
+
+    /// <summary>realme Link sets the level only with a custom EQ active (a preset carries its own bass).</summary>
+    public bool CanSetBass => DynamicBass == true && State.EqPreset >= OnboardEq.FirstCustomId;
 
     public double BassLevelValue
     {
@@ -180,7 +183,8 @@ public sealed class BudsViewModel : Observable, IDisposable
         }
     }
 
-    public string BassLevelText => State.BassLevel is { } l ? (l > 0 ? $"+{l}" : $"{l}") : "–";
+    public string BassLevelText => State.EqPreset is < OnboardEq.FirstCustomId ? "set by the preset"
+        : State.BassLevel is { } l ? (l > 0 ? $"+{l}" : $"{l}") : "–";
 
     /// <summary>Null until BudTune has set it: the buds' own read of this switch is not confirmed.</summary>
     public bool? VolumeEnhancer
@@ -209,15 +213,18 @@ public sealed class BudsViewModel : Observable, IDisposable
     // ---------- sending ----------
 
     /// <summary>Sends a command; the page then shows what the buds report back (BudSession reads the setting again).</summary>
-    internal async void Send((ushort Code, byte[] Payload) cmd)
+    internal void Send((ushort Code, byte[] Payload) cmd) => Send(ct => _s.Buds.SendAsync(cmd, ct));
+
+    private async void Send(Func<CancellationToken, Task<bool>> send)
     {
         Message = "";
         try
         {
             if (!CanControl) Message = "The buds are not connected.";
-            else if (!await _s.Buds.SendAsync(cmd, CancellationToken.None)) Message = "The buds did not accept that. Try again in a moment.";
+            else if (!await send(CancellationToken.None)) Message = "The buds did not accept that. Try again in a moment.";
         }
         catch (UnsafeCommandException e) { Message = e.Message; }
+        catch (Exception) { Message = "The buds did not accept that. Try again in a moment."; } // async void: never let it reach the dispatcher
         Raise(string.Empty);
         foreach (var g in Gestures) g.Refresh();
     }
