@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using BudTune.App.Services;
 using BudTune.App.Views;
+using BudTune.Protocol.Features;
+using BudTune.Protocol.State;
 using H.NotifyIcon;
 
 namespace BudTune.App.Tray;
@@ -17,6 +19,9 @@ public sealed class TrayController : IDisposable
     private readonly TaskbarIcon _icon;
     private readonly MenuItem _bypass;
     private readonly MenuItem _profiles = new() { Header = "Profile" };
+    private readonly MenuItem _noise = new() { Header = "Noise control" };
+    private readonly LowBatteryAlert _lowBattery = new();
+    private System.Drawing.Icon? _batteryIcon;
     private MainWindow? _window;
     private string _balloonPage = "Setup"; // where clicking the last notification leads
 
@@ -36,6 +41,7 @@ public sealed class TrayController : IDisposable
         menu.Items.Add(open);
         menu.Items.Add(new Separator());
         menu.Items.Add(_profiles);
+        menu.Items.Add(_noise);
         menu.Items.Add(_bypass);
         menu.Items.Add(new Separator());
         menu.Items.Add(quit);
@@ -60,10 +66,43 @@ public sealed class TrayController : IDisposable
                 $"Music switched to call quality because {who} is using the buds' microphone. Click for music-only mode.");
         });
         _icon.TrayBalloonTipClicked += (_, _) => ShowWindow(_balloonPage);
+        foreach (var (mode, label) in NoiseLabels)
+        {
+            var item = new MenuItem { Header = label, IsCheckable = true, Tag = mode };
+            item.Click += (_, _) => _ = _services.Buds.SendAsync(NoiseControl.Set(mode), CancellationToken.None);
+            _noise.Items.Add(item);
+        }
+        _services.Buds.StateChanged += s => _icon.Dispatcher.BeginInvoke(() => OnBuds(s));
+        OnBuds(_services.Buds.State);
+
         if (_services.Profiles.LoadWarning is { } warning)
         {
             _balloonPage = "Profiles";
             _icon.ShowNotification("Your profiles were not loaded", warning);
+        }
+    }
+
+    public static readonly (NoiseMode Mode, string Label)[] NoiseLabels =
+    [
+        (NoiseMode.Off, "Off"), (NoiseMode.Transparency, "Transparency"),
+        (NoiseMode.AncAdaptive, "Noise cancellation · Smart"), (NoiseMode.AncHigh, "Noise cancellation · Max"),
+        (NoiseMode.AncNormal, "Noise cancellation · Moderate"), (NoiseMode.AncLow, "Noise cancellation · Mild"),
+    ];
+
+    /// <summary>Battery icon, tooltip, noise-mode ticks and the low-battery warning follow the buds.</summary>
+    private void OnBuds(BudState s)
+    {
+        var old = _batteryIcon;
+        _batteryIcon = TrayIconRenderer.Render(s, _services.Profiles.Active);
+        _icon.Icon = _batteryIcon;
+        old?.Dispose();
+        _icon.ToolTipText = TrayIconRenderer.ToolTip(s, _services.Profiles.Active);
+        _noise.IsEnabled = s.Connected || s.OnDemand;
+        foreach (MenuItem item in _noise.Items) item.IsChecked = s.Noise == (NoiseMode)item.Tag;
+        if (_lowBattery.Check(s) is { } low)
+        {
+            _balloonPage = "Buds";
+            _icon.ShowNotification("Buds battery low", low + ". Put them in the case to charge.");
         }
     }
 
@@ -77,7 +116,7 @@ public sealed class TrayController : IDisposable
             item.Click += (_, _) => _services.Profiles.SwitchTo(name);
             _profiles.Items.Add(item);
         }
-        _icon.ToolTipText = $"BudTune · {_services.Profiles.Active}";
+        _icon.ToolTipText = TrayIconRenderer.ToolTip(_services.Buds.State, _services.Profiles.Active);
     }
 
     public void ShowWindow(string? page = null)
@@ -118,5 +157,9 @@ public sealed class TrayController : IDisposable
 
     public void SetToolTip(string text) => _icon.ToolTipText = text;
 
-    public void Dispose() => _icon.Dispose();
+    public void Dispose()
+    {
+        _icon.Dispose();
+        _batteryIcon?.Dispose();
+    }
 }

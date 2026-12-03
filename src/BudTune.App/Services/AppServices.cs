@@ -1,5 +1,8 @@
 using BudTune.Audio.Correction;
+using BudTune.Audio.Model;
 using BudTune.Audio.Windows;
+using BudTune.Bluetooth;
+using BudTune.Protocol.Client;
 using BudTune.Protocol.Features;
 
 namespace BudTune.App.Services;
@@ -30,6 +33,12 @@ public sealed class AppServices : IDisposable
     /// <summary>Warns when an app's microphone use drops the buds to call quality; music-only mode.</summary>
     public HandsFreeGuard HandsFree { get; }
 
+    /// <summary>The live link to the buds' control channel (battery, noise control, EQ, gestures, toggles).</summary>
+    public BudSession Buds { get; }
+
+    /// <summary>How often the buds are read when the phone holds the control channel (spec §8).</summary>
+    public static readonly TimeSpan BudsPollInterval = TimeSpan.FromMinutes(5);
+
     public static string CalibrationPath => Path.Combine(AppPaths.DataDir, "calibration.json");
 
     /// <summary>Last write error, shown by the Setup view; null when the last write worked.</summary>
@@ -59,7 +68,36 @@ public sealed class AppServices : IDisposable
         Profiles = new ProfileService(Engine);
         Surround = new SurroundController(Engine, Apo, Profiles, () => Devices.StereoId);
         HandsFree = new HandsFreeGuard(Registry, Endpoints);
+
+        var address = BluetoothAddress.Parse(Profiles.Settings.BudsAddress);
+        Buds = new BudSession(async ct => await RfcommTransport.ConnectAsync(address, ct), BudsPollInterval,
+            isChannelBusy: e => e is BudConnectionException { Reason: BudConnectionFailure.ChannelBusy });
+        // The correction follows the buds' own EQ preset and noise mode; the engine is touched on the UI thread only.
+        Buds.StateChanged += s => System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => SetBudState(s.EqPreset, s.Noise));
+        Profiles.BudSettingsRequested += b => _ = ApplyBudSettingsAsync(b);
+        _ = Buds.StartAsync(CancellationToken.None);
     }
+
+    /// <summary>Applies a profile's buds part (noise mode, onboard EQ, game mode). Unreachable buds are skipped quietly.</summary>
+    private async Task ApplyBudSettingsAsync(BudSettings b)
+    {
+        try
+        {
+            if (b.Noise is { } noise) await Buds.SendAsync(NoiseControl.Set(noise), CancellationToken.None);
+            if (b.EqPreset is { } eq && EqCommand(eq) is { } eqCmd) await Buds.SendAsync(eqCmd, CancellationToken.None);
+            if (b.GameMode is { } game) await Buds.SendAsync(MiscToggles.Set(MiscToggle.GameMode, game), CancellationToken.None);
+        }
+        catch (Exception e) when (e is ArgumentOutOfRangeException or BudTune.Protocol.Safety.UnsafeCommandException)
+        {
+            // a hand-edited profile with a value the buds do not offer: leave the buds as they are
+        }
+    }
+
+    /// <summary>The command that selects an onboard EQ: a preset by id, or a custom EQ with its stored bands.</summary>
+    public (ushort Code, byte[] Payload)? EqCommand(int id) =>
+        id <= OnboardEq.ClearBass ? OnboardEq.SetPreset(id)
+        : Buds.State.CustomEqs?.FirstOrDefault(c => c.Id == id) is { } custom ? OnboardEq.ApplyCustom(custom)
+        : null;
 
     /// <summary>
     /// Music-only mode (the buds' Hands-Free service off on this PC) on or off. Runs in this process first; when
@@ -97,6 +135,7 @@ public sealed class AppServices : IDisposable
 
     public void Dispose()
     {
+        Buds.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(3));
         HandsFree.Dispose();
         Surround.Dispose(); // restores the default device and drops the virtual block before the engine flushes
         Profiles.Dispose();

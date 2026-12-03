@@ -17,6 +17,7 @@ public partial class MainWindow : Window
         _s = services;
         _pages = new()
         {
+            ["Buds"] = () => new BudsView(_s),
             ["Setup"] = () => new SetupView(_s),
             ["Eq"] = () => new EqView(_s),
             ["Profiles"] = () => new ProfilesView(_s),
@@ -35,7 +36,7 @@ public partial class MainWindow : Window
 
         OnProfile(_s.Engine.Current);
         OnStatus();
-        var start = _s.ApoState == ApoState.Ready ? "Eq" : "Setup";
+        var start = _s.ApoState == ApoState.Ready ? "Buds" : "Setup";
         Nav.Children.OfType<RadioButton>().First(r => (string)r.Tag == start).IsChecked = true;
     }
 

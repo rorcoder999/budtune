@@ -12,8 +12,12 @@ public sealed record AppSettings(
     string SurroundDeviceName = BudTune.Audio.Windows.VirtualSurroundDevice.DefaultNameMatch,
     string? SurroundRestoreDeviceId = null,
     string? SurroundFallbackDeviceId = null,
-    bool EarCalibrationOn = true)
+    bool EarCalibrationOn = true,
+    string BudsAddress = AppSettings.DefaultBudsAddress)
 {
+    /// <summary>The owner's Buds Air 5 (spec §3); editable in settings.json for another pair.</summary>
+    public const string DefaultBudsAddress = BudTune.Protocol.Client.BluetoothAddress.BudsAir5;
+
     public static AppSettings Default { get; } = new("Music", AutoSwitch: true, [], HotkeyService.DefaultBindings);
 }
 
@@ -35,6 +39,7 @@ public static class SettingsStore
             {
                 ActiveProfile = s.ActiveProfile ?? "Music", Rules = s.Rules ?? [], Hotkeys = hotkeys,
                 SurroundDeviceName = s.SurroundDeviceName ?? BudTune.Audio.Windows.VirtualSurroundDevice.DefaultNameMatch,
+                BudsAddress = string.IsNullOrWhiteSpace(s.BudsAddress) ? AppSettings.DefaultBudsAddress : s.BudsAddress,
             };
         }
         catch (Exception e) when (e is JsonException or IOException)

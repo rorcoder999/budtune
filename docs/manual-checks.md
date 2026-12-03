@@ -22,6 +22,15 @@ Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in it
 | # | Check | How | Expected | Status |
 |---|-------|-----|----------|--------|
 | B1 | Buds in closed case | Put both buds in the case, close it, run `BudProbe battery` | Clean "device not reachable" error (exit 2), no hang | pending |
+| B2 | Buds page, no buds | Start BudTune with the buds in the case; open Buds | "Looking for the buds…", battery dashes, all controls disabled, Find my buds and dual connection greyed with "Not supported by Buds Air 5" | pass 2026-12-04 (read through UI Automation) |
+| B3 | Live state | Wear the buds (connected to this PC); open Buds | Within ~10 s: "Connected · firmware 1.1.0.52", battery L/R/case, the noise mode, EQ, dynamic bass level, gestures and toggles match realme Link | pending |
+| B4 | Each control | Change noise mode (each of Off / Transparency / Smart / Max / Moderate / Mild), EQ preset and Custom1, dynamic bass on/off and level, volume enhancer, game mode, auto play/pause, auto-answer, wind reduction, enhance voices, left and right double-tap | Each change is heard or felt on the buds and the page shows the value the buds report back (no message) | pending |
+| B5 | Buds-side change | Touch and hold a bud to switch noise mode | The page and the tray menu tick follow within 2 s | pending |
+| B6 | Range | Walk out of range (or case the buds) | "Not connected · last reading HH:MM" within ~5 s; back in range reconnects within ~10 s | pending |
+| B7 | Phone at the same time | Open realme Link on the phone while BudTune is connected | realme Link still works. If BudTune's page switches to "Shared with your phone…", reading every 5 min, that is on-demand mode working | pending |
+| B8 | Tray | Hover and right-click the tray icon | Icon has a battery bar (grey when not connected); tooltip shows profile and L/R/case; Noise control submenu ticks the current mode and changes it | pending |
+| B9 | Low battery | Let a bud run down to 15 % | One tray notification ("Left bud at 15 %"), not repeated until the buds have charged | pending |
+| B10 | Profiles drive the buds | Switch to the Gaming profile | Game mode turns on on the buds | pending |
 
 ## Buds correction
 
