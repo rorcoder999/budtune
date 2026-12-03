@@ -11,4 +11,7 @@ public static class AppPaths
 
     /// <summary>assets\vst\airwindows: the bundled effect plugins (copied into APO's config folder when used).</summary>
     public static string VstDir { get; } = Path.Combine(AssetsDir, "vst", "airwindows");
+
+    /// <summary>assets\impulses: room impulses for 3D widening (copied into APO's config folder when used).</summary>
+    public static string ImpulsesDir { get; } = Path.Combine(AssetsDir, "impulses");
 }

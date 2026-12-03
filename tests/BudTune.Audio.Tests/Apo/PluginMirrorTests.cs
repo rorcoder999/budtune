@@ -59,3 +59,26 @@ public sealed class PluginMirrorTests : IDisposable
             Assert.Equal(dir, PluginMirror.Sync(_src, _cfg));
     }
 }
+
+public sealed class ImpulseMirrorTests : IDisposable
+{
+    private readonly string _src = Directory.CreateTempSubdirectory("budtune-imp-").FullName;
+    private readonly string _cfg = Directory.CreateTempSubdirectory("budtune-cfg-").FullName;
+
+    public void Dispose()
+    {
+        Directory.Delete(_src, true);
+        Directory.Delete(_cfg, true);
+    }
+
+    [Fact]
+    public void Sync_WithFolderAndPattern_MirrorsImpulses()
+    {
+        File.WriteAllBytes(Path.Combine(_src, "room-small.wav"), [1]);
+        File.WriteAllBytes(Path.Combine(_src, "notes.txt"), [1]);
+        var dir = PluginMirror.Sync(_src, _cfg, PluginMirror.ImpulsesFolderName, "*.wav");
+        Assert.Equal(Path.Combine(_cfg, "budtune-impulses"), dir);
+        Assert.True(File.Exists(Path.Combine(dir, "room-small.wav")));
+        Assert.False(File.Exists(Path.Combine(dir, "notes.txt")));
+    }
+}

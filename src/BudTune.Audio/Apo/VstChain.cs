@@ -57,7 +57,7 @@ public static class VstChain
     {
         var path = DllPath(vstDir, plugin);
         if (!File.Exists(path)) return null;
-        var args = string.Concat(parameters.Select(p => $" \"{p.Name}\" {Math.Round(Math.Clamp(p.Value, 0, 1), 4).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}"));
+        var args = string.Concat(parameters.Select(p => $" \"{p.Name}\" {Num.F4(Math.Clamp(p.Value, 0, 1))}"));
         return $"VSTPlugin: Library \"{path}\"{args}";
     }
 }

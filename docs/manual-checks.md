@@ -47,3 +47,13 @@ Needs Equalizer APO installed with "Headphones (realme Buds Air 5)" ticked in it
 | V2 | Plugins load from APO's folder | After V1, check `config\budtune-vst\` | The four DLLs are there and the VSTPlugin lines point at them | pending |
 | V3 | Limiter keeps peaks below 0 dBTP | Shelf +12 dB, Deep bass 100 %, play a loud track; record the output (loopback) and measure it with earshot `measure` | True peak ≤ −0.3 dBTP, no audible crackle | pending |
 | V4 | Night mode by ear | A film with quiet dialogue and loud effects, Night mode 60 % | Dialogue easier to follow; explosions not startling | pending |
+
+## 3D widening and crossfeed (needs Equalizer APO)
+
+| # | Check | How | Expected | Status |
+|---|-------|-----|----------|--------|
+| S1 | Config loads | Movies profile; open APO's Configuration Editor on `config\budtune.txt` | Copy/Channel/Convolution/Delay lines load without errors; `config\budtune-impulses\room-medium.wav` exists | pending |
+| S2 | Widening by ear | Width 100 % → 150 % on a stereo track | Wider image, centre vocal stays centred, no phasey hollow sound | pending |
+| S3 | Room by ear | Room Medium at 20 %, then Large at 40 % | A little space around the sound; not hissy (the impulses are bright: if they hiss, add treble damping to ImpulseGen) | pending |
+| S4 | Crossfeed by ear | A hard-panned old recording (e.g. early Beatles stereo), crossfeed −6 dB / 700 Hz | Less "in one ear"; overall level unchanged | pending |
+| S5 | Mono collapse | Width 0 % | Plain mono, same level in both ears | pending |

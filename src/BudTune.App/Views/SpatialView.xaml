@@ -1,0 +1,77 @@
+<UserControl x:Class="BudTune.App.Views.SpatialView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:BudTune.App.ViewModels">
+    <UserControl.Resources>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource DimText}" />
+        <Style x:Key="Row" TargetType="Grid">
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="Root" MaxWidth="820" HorizontalAlignment="Left">
+            <TextBlock Text="3D &amp; Surround" Style="{StaticResource H1}" />
+
+            <!-- Widening -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox Content="3D widening" FontWeight="SemiBold" FontSize="15" IsChecked="{Binding WideningOn}" />
+                    <TextBlock Style="{StaticResource Note}" TextWrapping="Wrap" Margin="24,0,0,4"
+                               Text="Spreads the stereo image beyond your ears; a room adds a little natural space around it." />
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding WideningOn}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Width" Margin="24,0,0,0" VerticalAlignment="Center" />
+                        <Slider Grid.Column="1" Minimum="0" Maximum="200" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding WidthPercent}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding WidthText}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding WideningOn}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Room" Margin="24,0,0,0" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" Width="160" HorizontalAlignment="Left" ItemsSource="{x:Static vm:SpatialViewModel.Rooms}"
+                                  SelectedItem="{Binding Room}" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding HasRoom}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Room amount" Margin="24,0,0,0" VerticalAlignment="Center" />
+                        <Slider Grid.Column="1" Minimum="0" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"
+                                Value="{Binding RoomMixPercent}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding RoomMixPercent, StringFormat={}{0:0} %}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Crossfeed -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <CheckBox Content="Crossfeed" FontWeight="SemiBold" FontSize="15" IsChecked="{Binding CrossfeedOn}" />
+                    <TextBlock Style="{StaticResource Note}" TextWrapping="Wrap" Margin="24,0,0,4"
+                               Text="Lets each ear hear a little of the other side, like speakers do. Less tiring on old hard-panned recordings." />
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding CrossfeedOn}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Amount" Margin="24,0,0,0" VerticalAlignment="Center" />
+                        <Slider Grid.Column="1" Minimum="-15" Maximum="-2" TickFrequency="0.5" IsSnapToTickEnabled="True"
+                                Value="{Binding CrossfeedLevelDb}" VerticalAlignment="Center" ToolTip="Level of the other side (dB)" />
+                        <TextBlock Grid.Column="2" Text="{Binding CrossfeedText}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding CrossfeedOn}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="190" /><ColumnDefinition Width="*" /><ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Cutoff" Margin="24,0,0,0" VerticalAlignment="Center" />
+                        <Slider Grid.Column="1" Minimum="300" Maximum="1500" TickFrequency="50" IsSnapToTickEnabled="True"
+                                Value="{Binding CrossfeedCutoffHz}" VerticalAlignment="Center" ToolTip="Only sound below this frequency crosses over" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

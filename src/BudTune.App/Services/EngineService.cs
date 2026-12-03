@@ -13,7 +13,7 @@ public sealed class EngineService : IDisposable
     private readonly Func<SoundProfile, IReadOnlyList<(double Hz, double Db)>?> _correction;
     private readonly Throttle<SoundProfile> _throttle;
     private string _deviceMatch = BudsEndpoints.NameMatch;
-    private string? _pluginsFor, _pluginsDir; // plugins mirrored once per APO config folder (see PluginMirror)
+    private string? _pluginsFor, _pluginsDir, _impulsesDir; // mirrored once per APO config folder (see PluginMirror)
 
     public SoundProfile Current { get; private set; } = SoundProfile.Default("Music");
 
@@ -60,8 +60,13 @@ public sealed class EngineService : IDisposable
     {
         var dir = _apo.ConfigDir;
         if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
-        if (_pluginsFor != dir) { _pluginsDir = PluginMirror.Sync(AppPaths.VstDir, dir); _pluginsFor = dir; }
-        var writer = new ApoConfigWriter(_deviceMatch, AppPaths.AssetsDir, _pluginsDir);
+        if (_pluginsFor != dir)
+        {
+            _pluginsDir = PluginMirror.Sync(AppPaths.VstDir, dir);
+            _impulsesDir = PluginMirror.Sync(AppPaths.ImpulsesDir, dir, PluginMirror.ImpulsesFolderName, "*.wav");
+            _pluginsFor = dir;
+        }
+        var writer = new ApoConfigWriter(_deviceMatch, AppPaths.AssetsDir, _pluginsDir, _impulsesDir);
         new ApoConfigFile(dir).Apply(writer.Write(p, _correction(p)));
         Written?.Invoke();
     }
